@@ -1,7 +1,14 @@
 .page { padding-bottom: 40rpx; }
 
+.head { display: flex; justify-content: space-between; align-items: center; }
 .head .hi { font-size: 36rpx; font-weight: 600; }
 .head .score { font-size: 34rpx; font-weight: 700; color: #A05A2C; margin: 0 8rpx; }
+.head-links { display: flex; flex-direction: column; gap: 12rpx; margin-left: 16rpx; }
+.link-chip {
+  background: #A05A2C; color: #FFF8F0; font-size: 26rpx; font-weight: 600;
+  text-align: center; padding: 12rpx 28rpx; border-radius: 999rpx;
+}
+.link-chip.ghost { background: #F5F0E8; color: #A05A2C; }
 
 .ai-head { display: flex; justify-content: space-between; align-items: center; }
 .ai-body { margin-top: 20rpx; }

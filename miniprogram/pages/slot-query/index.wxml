@@ -1,11 +1,17 @@
 <view class="page">
   <!-- 用户与信用条 -->
   <view class="card head" wx:if="{{user}}">
-    <view class="hi">你好，{{user.name}}</view>
-    <view class="credit-line muted">
-      信用分 <text class="score">{{user.credit_score}}</text>
-      <text class="tag warn" wx:if="{{user.suspended_until}}">停权中</text>
-      <text class="tag" wx:else>状态正常</text>
+    <view class="head-left">
+      <view class="hi">你好，{{user.name}}</view>
+      <view class="credit-line muted">
+        信用分 <text class="score">{{user.credit_score}}</text>
+        <text class="tag warn" wx:if="{{user.suspended_until}}">停权中</text>
+        <text class="tag" wx:else>状态正常</text>
+      </view>
+    </view>
+    <view class="head-links">
+      <view class="link-chip" bindtap="goMyBookings">我的预约</view>
+      <view class="link-chip ghost" bindtap="goCredit">信用记录</view>
     </view>
   </view>
 
