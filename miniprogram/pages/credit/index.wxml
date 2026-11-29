@@ -1,0 +1,32 @@
+<view class="page" wx:if="{{credit}}">
+  <view class="card score-card">
+    <view class="muted">当前信用分</view>
+    <view class="big {{credit.credit_score < 60 ? 'low' : ''}}">{{credit.credit_score}}</view>
+    <view class="muted">满 100 分制 · 低于 60 分不可预约（C-07）</view>
+    <view class="tags">
+      <text class="tag {{credit.no_show_count >= 2 ? 'err' : 'ok'}}">爽约 {{credit.no_show_count}}/2 次</text>
+      <text class="tag {{suspended ? 'err' : 'ok'}}" wx:if="{{suspended}}">停权中，剩 {{suspendLeft}}</text>
+      <text class="tag ok" wx:else>可正常预约</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="title">信用规则（规则卡 C-06）</view>
+    <view class="rule muted">· 超时未签到：记 1 次爽约，信用 -10</view>
+    <view class="rule muted">· 累计 2 次爽约：停权 14 天</view>
+    <view class="rule muted">· 按时使用完毕：信用 +2</view>
+    <view class="rule muted">· 申诉通过：回滚扣分并消除爽约计数</view>
+  </view>
+
+  <view class="card">
+    <view class="title">信用流水</view>
+    <view class="log" wx:for="{{credit.logs}}" wx:key="index">
+      <view class="log-main">
+        <text class="delta {{item.delta >= 0 ? 'up' : 'down'}}">{{item.delta >= 0 ? '+' : ''}}{{item.delta}}</text>
+        <text class="muted">{{item.reason}}</text>
+      </view>
+      <view class="muted">{{item.created_at}}</view>
+    </view>
+    <view class="empty" wx:if="{{!credit.logs.length}}">暂无流水</view>
+  </view>
+</view>

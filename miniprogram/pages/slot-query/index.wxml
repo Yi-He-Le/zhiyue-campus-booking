@@ -1,0 +1,69 @@
+<view class="page">
+  <!-- 用户与信用条 -->
+  <view class="card head" wx:if="{{user}}">
+    <view class="hi">你好，{{user.name}}</view>
+    <view class="credit-line muted">
+      信用分 <text class="score">{{user.credit_score}}</text>
+      <text class="tag warn" wx:if="{{user.suspended_until}}">停权中</text>
+      <text class="tag" wx:else>状态正常</text>
+    </view>
+  </view>
+
+  <!-- AI 找位助手 -->
+  <view class="card">
+    <view class="ai-head" bindtap="toggleAI">
+      <text class="title">AI 找位助手</text>
+      <text class="muted">{{aiShow ? '收起' : '说一句话，帮你找齐'}}</text>
+    </view>
+    <view class="ai-body" wx:if="{{aiShow}}">
+      <input class="ai-input" placeholder="例如：明天下午三点，两个人，安静点的地方" value="{{aiText}}" bindinput="onAiInput" />
+      <view class="btn-main {{aiLoading ? 'disabled' : ''}}" bindtap="aiAssist">{{aiLoading ? '理解中…' : '帮我找'}}</view>
+      <view class="muted engine" wx:if="{{aiEngine}}">解析方式：{{aiEngine}}（可用性一律由后端 SQL 计算，模型不做判断）</view>
+
+      <view class="ask" wx:if="{{aiNeedAsk.length}}">
+        <view class="title sm">还差几个信息</view>
+        <view class="ask-item" wx:for="{{aiNeedAsk}}" wx:key="*this">· {{item}}</view>
+      </view>
+
+      <view class="cands" wx:if="{{aiCandidates.length}}">
+        <view class="cand card" wx:for="{{aiCandidates}}" wx:key="index">
+          <view class="cand-name">{{item.venue_name}}</view>
+          <view class="muted">{{item.range}}</view>
+          <view class="muted">{{item.reason}} · {{item.match_note}}</view>
+          <view class="btn-ghost ai-ok" data-index="{{index}}" bindtap="aiConfirm">确认这一单</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 日期条：5 天窗口 -->
+  <view class="dates">
+    <view class="date-it {{dateIndex === index ? 'on' : ''}}" wx:for="{{dates}}" wx:key="value"
+          data-index="{{index}}" bindtap="onDateChange">
+      <view class="d1">{{item.label}}</view>
+      <view class="d2 muted">{{item.sub}}</view>
+    </view>
+  </view>
+
+  <!-- 类型筛选 -->
+  <view class="filters">
+    <view class="ft {{typeFilter === item.value ? 'on' : ''}}" wx:for="{{typeOptions}}" wx:key="value"
+          data-value="{{item.value}}" bindtap="onTypeFilter">{{item.label}}</view>
+  </view>
+
+  <!-- 场地列表 -->
+  <view class="venue card" wx:for="{{venues}}" wx:key="id" data-index="{{index}}" bindtap="goBooking">
+    <view class="v-top">
+      <view class="v-name">{{item.name}}</view>
+      <text class="tag {{item.status === 'open' ? 'ok' : 'err'}}">{{item.openLabel}}</text>
+    </view>
+    <view class="muted">{{item.location}} · 容纳 {{item.capacity}} 人</view>
+    <view class="v-tags">
+      <text class="tag">{{item.typeLabel}}</text>
+      <text class="tag {{item.need_approval ? 'warn' : 'ok'}}">{{item.approvalLabel}}</text>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{!venues.length}}">暂无场地，检查后端是否已启动</view>
+  <view class="foot-space"></view>
+</view>

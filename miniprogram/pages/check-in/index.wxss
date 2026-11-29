@@ -1,0 +1,6 @@
+.scan { margin: 24rpx 0 16rpx; }
+.b-name { font-size: 30rpx; font-weight: 600; }
+.countdown {
+  font-size: 44rpx; font-weight: 700; color: #A05A2C;
+  font-variant-numeric: tabular-nums; margin: 12rpx 0;
+}

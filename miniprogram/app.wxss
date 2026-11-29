@@ -1,0 +1,65 @@
+/**
+ * 全局样式 —— 暖白底 / 近黑文字 / 大留白 / 卡片化圆角 / 无渐变（差异化视觉基调）。
+ */
+page {
+  background: #FAF7F2;
+  color: #26221C;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.card {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin: 20rpx 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(38, 34, 28, 0.06);
+}
+
+.btn-main {
+  background: #26221C;
+  color: #FAF7F2;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  padding: 20rpx 0;
+  text-align: center;
+}
+.btn-main.disabled { opacity: 0.35; }
+
+.btn-ghost {
+  background: transparent;
+  color: #26221C;
+  border: 2rpx solid #D8CFC2;
+  border-radius: 44rpx;
+  font-size: 28rpx;
+  padding: 16rpx 0;
+  text-align: center;
+}
+
+.tag {
+  display: inline-block;
+  font-size: 22rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 20rpx;
+  background: #F0E9DF;
+  color: #6B5E4E;
+  margin-right: 12rpx;
+}
+.tag.warn { background: #F7E7DC; color: #A05A2C; }
+.tag.ok   { background: #E4EFE2; color: #3E6B3E; }
+.tag.err  { background: #F6E0DC; color: #9C3B2E; }
+
+.title {
+  font-size: 34rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+
+.muted { color: #9A8F80; font-size: 24rpx; }
+
+.empty {
+  text-align: center;
+  color: #B7AC9C;
+  padding: 80rpx 0;
+  font-size: 26rpx;
+}

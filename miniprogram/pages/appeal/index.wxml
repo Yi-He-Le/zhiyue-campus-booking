@@ -1,0 +1,21 @@
+<view class="page">
+  <view class="card">
+    <view class="title">对爽约判定发起申诉</view>
+    <view class="muted">申诉通过将回滚扣分并消除一次爽约计数。请如实描述（如：现场扫码失败、网络异常、已到店但迟到 2 分钟等）。</view>
+    <textarea class="reason" placeholder="请描述情况，10-500 字" value="{{reason}}" bindinput="onReason" maxlength="500"></textarea>
+    <view class="muted counter">{{reason.length}}/500</view>
+    <view class="btn-main {{submitting ? 'disabled' : ''}}" bindtap="submit">{{submitting ? '提交中…' : '提交申诉'}}</view>
+  </view>
+
+  <view class="card" wx:for="{{history}}" wx:key="id">
+    <view class="row-top">
+      <view class="b-name">{{item.venue_name}}</view>
+      <text class="tag {{item.statusClass}}">{{item.statusLabel}}</text>
+    </view>
+    <view class="muted">{{item.start_at}} · {{item.booking_no}}</view>
+    <view class="muted">理由：{{item.reason}}</view>
+    <view class="muted" wx:if="{{item.reply}}">回复：{{item.reply}}</view>
+  </view>
+
+  <view class="empty" wx:if="{{!history.length}}">暂无申诉记录</view>
+</view>

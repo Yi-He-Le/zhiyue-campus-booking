@@ -1,0 +1,13 @@
+.score-card { text-align: center; padding: 48rpx 28rpx; }
+.big { font-size: 96rpx; font-weight: 700; margin: 12rpx 0; font-variant-numeric: tabular-nums; }
+.big.low { color: #9C3B2E; }
+.tags { margin-top: 20rpx; display: flex; justify-content: center; gap: 12rpx; flex-wrap: wrap; }
+
+.rule { margin-top: 8rpx; }
+
+.log { padding: 16rpx 0; border-bottom: 2rpx solid #F5F0E8; }
+.log:last-child { border-bottom: none; }
+.log-main { display: flex; gap: 16rpx; align-items: center; }
+.delta { font-weight: 700; font-size: 30rpx; font-variant-numeric: tabular-nums; }
+.delta.up { color: #3E6B3E; }
+.delta.down { color: #9C3B2E; }

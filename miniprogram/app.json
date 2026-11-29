@@ -1,0 +1,19 @@
+{
+  "pages": [
+    "pages/slot-query/index",
+    "pages/booking/index",
+    "pages/check-in/index",
+    "pages/my-bookings/index",
+    "pages/appeal/index",
+    "pages/credit/index"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#FAF7F2",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "智约",
+    "backgroundColor": "#FAF7F2",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

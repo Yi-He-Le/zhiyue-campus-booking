@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="card">
+    <view class="title">{{venueName}}</view>
+    <view class="muted">{{date}} · 容纳 {{capacity}} 人 · {{approval ? '需管理员审批' : '即约即用'}} · 30 分钟/格</view>
+    <view class="muted rule-line">规则卡：单次最长 2.5 小时；相邻时段允许紧邻；提前 5 天</view>
+  </view>
+
+  <view class="card" wx:if="{{maintenance.length}}">
+    <view class="tag warn" wx:for="{{maintenance}}" wx:key="start_at">维护：{{item.start_at}} ~ {{item.end_at}}（{{item.reason}}）</view>
+  </view>
+
+  <view class="card">
+    <view class="title">点选时段（可连续多选）</view>
+    <view class="grid">
+      <view class="slot {{item.open ? '' : 'off'}} {{selected[item.id] ? 'sel' : ''}} {{item.mine ? 'mine' : ''}}"
+            wx:for="{{slots}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleSlot">
+        {{item.label}}
+      </view>
+    </view>
+    <view class="legend muted">
+      <text class="lg"><text class="dot free"></text>可约</text>
+      <text class="lg"><text class="dot sel-dot"></text>已选</text>
+      <text class="lg"><text class="dot busy"></text>已占用</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="span">已选：{{spanLabel || '未选择'}}</view>
+    <view class="btn-main {{canSubmit && !submitting ? '' : 'disabled'}}" bindtap="submit">
+      {{submitting ? '提交中…' : (approval ? '提交预约（待审批）' : '确认下单')}}
+    </view>
+  </view>
+</view>

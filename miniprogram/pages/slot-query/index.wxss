@@ -1,0 +1,42 @@
+.page { padding-bottom: 40rpx; }
+
+.head .hi { font-size: 36rpx; font-weight: 600; }
+.head .score { font-size: 34rpx; font-weight: 700; color: #A05A2C; margin: 0 8rpx; }
+
+.ai-head { display: flex; justify-content: space-between; align-items: center; }
+.ai-body { margin-top: 20rpx; }
+.ai-input {
+  background: #F5F0E8; border-radius: 16rpx; padding: 20rpx 24rpx;
+  margin-bottom: 20rpx; font-size: 28rpx;
+}
+.engine { margin-top: 16rpx; }
+.ask { margin-top: 20rpx; background: #FFF7E8; border-radius: 16rpx; padding: 20rpx; }
+.title.sm { font-size: 28rpx; }
+.ask-item { color: #8A6D3B; font-size: 26rpx; margin-top: 8rpx; }
+
+.cand.card { margin: 16rpx 0 0; box-shadow: none; background: #FAF7F2; padding: 20rpx; }
+.cand-name { font-weight: 600; }
+.ai-ok { margin-top: 16rpx; padding: 12rpx 0; }
+
+.dates { display: flex; margin: 20rpx 24rpx 0; gap: 12rpx; }
+.date-it {
+  flex: 1; background: #FFFFFF; border-radius: 16rpx; padding: 16rpx 0;
+  text-align: center; color: #6B5E4E;
+}
+.date-it.on { background: #26221C; color: #FAF7F2; }
+.date-it.on .d2 { color: #C9BEB0; }
+.d1 { font-size: 26rpx; }
+.d2 { font-size: 22rpx; }
+
+.filters { display: flex; margin: 20rpx 24rpx 0; gap: 12rpx; flex-wrap: wrap; }
+.ft {
+  font-size: 24rpx; padding: 8rpx 24rpx; border-radius: 28rpx;
+  background: #FFFFFF; color: #6B5E4E;
+}
+.ft.on { background: #26221C; color: #FAF7F2; }
+
+.v-top { display: flex; justify-content: space-between; align-items: center; }
+.v-name { font-size: 30rpx; font-weight: 600; }
+.v-tags { margin-top: 14rpx; }
+
+.foot-space { height: 40rpx; }

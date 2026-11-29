@@ -1,0 +1,23 @@
+<view class="page">
+  <view class="card">
+    <view class="title">扫码签到</view>
+    <view class="muted">开场后 10 分钟内完成签到（规则卡 C-05），超时自动释放并记一次爽约。</view>
+    <view class="btn-main scan" bindtap="scanCode">扫描现场二维码</view>
+    <view class="btn-ghost" bindtap="manualInput">手动输入签到码</view>
+  </view>
+
+  <view class="card" wx:for="{{bookings}}" wx:key="id">
+    <view class="b-name">{{item.venue_name}}</view>
+    <view class="muted">{{item.start_at}} ~ {{item.end_at}}</view>
+    <view class="countdown" wx:if="{{item.remainSec > 0}}">签到倒计时 {{item.remainLabel || '10:00'}}</view>
+    <view class="tag ok" wx:if="{{item.canCheckin}}">可签到</view>
+    <view class="tag err" wx:elif="{{item.remainSec === 0}}">已超时</view>
+    <view class="tag" wx:else>未开场</view>
+  </view>
+
+  <view class="empty" wx:if="{{!bookings.length}}">今天没有待签到的预约</view>
+
+  <view class="card">
+    <view class="btn-ghost" bindtap="goMyBookings">查看全部预约</view>
+  </view>
+</view>

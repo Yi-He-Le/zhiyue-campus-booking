@@ -1,0 +1,7 @@
+.reason {
+  width: 100%; height: 240rpx; background: #F5F0E8; border-radius: 16rpx;
+  padding: 20rpx; box-sizing: border-box; margin-top: 20rpx; font-size: 28rpx;
+}
+.counter { text-align: right; margin: 8rpx 0 16rpx; }
+.row-top { display: flex; justify-content: space-between; }
+.b-name { font-weight: 600; font-size: 28rpx; }

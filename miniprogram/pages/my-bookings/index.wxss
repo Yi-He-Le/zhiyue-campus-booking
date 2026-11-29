@@ -1,0 +1,11 @@
+.filters { display: flex; flex-wrap: wrap; gap: 12rpx; margin: 20rpx 24rpx 0; }
+.ft { font-size: 24rpx; padding: 8rpx 24rpx; border-radius: 28rpx; background: #FFFFFF; color: #6B5E4E; }
+.ft.on { background: #26221C; color: #FAF7F2; }
+
+.row-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.b-name { font-size: 30rpx; font-weight: 600; }
+
+.ops { display: flex; gap: 16rpx; margin-top: 20rpx; }
+.op { flex: 1; text-align: center; padding: 14rpx 0; border-radius: 36rpx; font-size: 26rpx; }
+.op.main { background: #26221C; color: #FAF7F2; }
+.op.ghost { border: 2rpx solid #D8CFC2; color: #26221C; }
