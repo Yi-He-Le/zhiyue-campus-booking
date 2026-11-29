@@ -1,0 +1,207 @@
+const express = require('express');
+const { pool, ok, BizError } = require('../db');
+const { authRequired, roleRequired } = require('../middleware/auth');
+const credit = require('../services/credit');
+
+const router = express.Router();
+// 管理端路由：场地管理员 + 学院管理员（权限矩阵见需求说明书 C-08）
+router.use(authRequired, roleRequired('venue_admin', 'college_admin'));
+
+/** ---- 预约审批 ---- */
+router.get('/admin/bookings', async (req, res, next) => {
+  try {
+    const status = req.query.status || 'PENDING';
+    const [rows] = await pool.query(
+      `SELECT b.*, v.name AS venue_name, u.name AS user_name, u.student_no
+       FROM bookings b JOIN venues v ON v.id = b.venue_id JOIN users u ON u.id = b.user_id
+       WHERE b.status = ? ORDER BY b.created_at DESC LIMIT 100`, [status]
+    );
+    ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+router.post('/admin/bookings/:id/approve', async (req, res, next) => {
+  try {
+    const decision = req.body && req.body.decision;
+    if (!['approve', 'reject'].includes(decision)) throw new BizError(1001, 'decision 应为 approve 或 reject');
+    const [rows] = await pool.query('SELECT * FROM bookings WHERE id = ?', [Number(req.params.id)]);
+    const b = rows[0];
+    if (!b || b.status !== 'PENDING') throw new BizError(3008, '该单不在待审批状态');
+    const newStatus = decision === 'approve' ? 'CONFIRMED' : 'REJECTED';
+    await pool.query('UPDATE bookings SET status = ?, cancel_reason = ? WHERE id = ?', [
+      newStatus, decision === 'reject' ? String((req.body.reason || '管理员驳回')).slice(0, 200) : null, b.id,
+    ]);
+    await pool.query(
+      "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'approve_booking',?)",
+      [req.user.id, `${decision === 'approve' ? '通过' : '驳回'}预约 ${b.booking_no}`]
+    );
+    ok(res, null, decision === 'approve' ? '已通过' : '已驳回');
+  } catch (e) { next(e); }
+});
+
+/** ---- 申诉处理 ---- */
+router.get('/admin/appeals', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT a.*, b.booking_no, b.status AS booking_status, u.name AS user_name
+       FROM appeals a JOIN bookings b ON b.id = a.booking_id JOIN users u ON u.id = a.user_id
+       ORDER BY a.status = 'PENDING' DESC, a.created_at DESC LIMIT 100`
+    );
+    ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+router.post('/admin/appeals/:id/handle', async (req, res, next) => {
+  try {
+    const decision = req.body && req.body.decision;
+    if (!['approve', 'reject'].includes(decision)) throw new BizError(1001, 'decision 应为 approve 或 reject');
+    const [rows] = await pool.query('SELECT * FROM appeals WHERE id = ?', [Number(req.params.id)]);
+    const a = rows[0];
+    if (!a || a.status !== 'PENDING') throw new BizError(3008, '申诉不在待处理状态');
+    const [brows] = await pool.query('SELECT * FROM bookings WHERE id = ?', [a.booking_id]);
+    if (decision === 'approve' && brows[0].status === 'NO_SHOW') {
+      await credit.revertNoShow(brows[0]);
+    }
+    await pool.query(
+      "UPDATE appeals SET status = ?, reply = ?, handled_by = ?, handled_at = NOW() WHERE id = ?",
+      [decision === 'approve' ? 'APPROVED' : 'REJECTED', String((req.body.reply || '')).slice(0, 500), req.user.id, a.id]
+    );
+    await pool.query(
+      "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'handle_appeal',?)",
+      [req.user.id, `${decision === 'approve' ? '通过' : '驳回'}申诉 #${a.id}`]
+    );
+    ok(res, null, '已处理');
+  } catch (e) { next(e); }
+});
+
+/** ---- 场地与维护窗口 ---- */
+router.post('/admin/venues', async (req, res, next) => {
+  try {
+    const { code, name, type, location, capacity, need_approval } = req.body || {};
+    if (!code || !name || !type) throw new BizError(1001, '编号、名称、类型必填');
+    const [ins] = await pool.query(
+      `INSERT INTO venues (code, name, type, location, capacity, need_approval) VALUES (?,?,?,?,?,?)`,
+      [code, name, type, location || '', Number(capacity) || 1, need_approval ? 1 : 0]
+    );
+    ok(res, { id: ins.insertId });
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') return next(new BizError(1001, '场地编号已存在'));
+    next(e);
+  }
+});
+
+router.put('/admin/venues/:id/status', async (req, res, next) => {
+  try {
+    const status = req.body && req.body.status;
+    if (!['open', 'closed'].includes(status)) throw new BizError(1001, 'status 应为 open 或 closed');
+    await pool.query('UPDATE venues SET status = ? WHERE id = ?', [status, Number(req.params.id)]);
+    ok(res, null, status === 'open' ? '已开放' : '已关闭');
+  } catch (e) { next(e); }
+});
+
+router.post('/admin/venues/:id/maintenance', async (req, res, next) => {
+  try {
+    const { start_at, end_at, reason } = req.body || {};
+    if (!start_at || !end_at || new Date(end_at) <= new Date(start_at)) {
+      throw new BizError(1001, '维护起止时间不合法');
+    }
+    await pool.query(
+      'INSERT INTO venue_maintenance (venue_id, start_at, end_at, reason) VALUES (?,?,?,?)',
+      [Number(req.params.id), start_at, end_at, String(reason || '维护').slice(0, 200)]
+    );
+    await pool.query(
+      "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'add_maintenance',?)",
+      [req.user.id, `场地 ${req.params.id} 维护 ${start_at} ~ ${end_at}`]
+    );
+    ok(res, null, '维护窗口已登记');
+  } catch (e) { next(e); }
+});
+
+/** ---- 用户与角色 / 爽约名单 ---- */
+router.get('/admin/users', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT id, student_no, name, role, credit_score, no_show_count, suspended_until, created_at FROM users ORDER BY student_no LIMIT 200'
+    );
+    ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+router.post('/admin/users/:id/role', async (req, res, next) => {
+  try {
+    const role = req.body && req.body.role;
+    if (!['student', 'venue_admin', 'college_admin'].includes(role)) throw new BizError(1001, '角色不合法');
+    await pool.query('UPDATE users SET role = ? WHERE id = ?', [role, Number(req.params.id)]);
+    ok(res, null, '角色已更新');
+  } catch (e) { next(e); }
+});
+
+router.get('/admin/no-shows', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT b.id, b.booking_no, b.start_at, b.end_at, b.status, u.name, u.student_no,
+              u.no_show_count, u.suspended_until
+       FROM bookings b JOIN users u ON u.id = b.user_id
+       WHERE b.status = 'NO_SHOW' ORDER BY b.start_at DESC LIMIT 100`
+    );
+    ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+router.post('/admin/users/:id/unsuspend', async (req, res, next) => {
+  try {
+    await pool.query('UPDATE users SET suspended_until = NULL WHERE id = ?', [Number(req.params.id)]);
+    await pool.query("INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'unsuspend',?)", [req.user.id, `手动解除用户 ${req.params.id} 停权`]);
+    ok(res, null, '已解除停权');
+  } catch (e) { next(e); }
+});
+
+/** ---- 统计（闭环第 5 步：利用率 = 活跃占用分钟 / 开放分钟）---- */
+router.get('/admin/stats/summary', async (req, res, next) => {
+  try {
+    const [[today]] = await pool.query(
+      `SELECT COUNT(*) AS bookings_today FROM bookings WHERE DATE(created_at) = CURDATE()`
+    );
+    const [[active]] = await pool.query(
+      `SELECT COUNT(*) AS active FROM bookings WHERE status IN ('PENDING','CONFIRMED','CHECKED_IN')`
+    );
+    const [[nos]] = await pool.query(`SELECT COUNT(*) AS no_shows FROM bookings WHERE status = 'NO_SHOW'`);
+    const [[users]] = await pool.query(`SELECT COUNT(*) AS users FROM users`);
+    const [[aiq]] = await pool.query(`SELECT COUNT(*) AS ai_queries FROM ai_queries`);
+    ok(res, { ...today, ...active, ...nos, ...users, ...aiq });
+  } catch (e) { next(e); }
+});
+
+router.get('/admin/stats/utilization', async (req, res, next) => {
+  try {
+    const date = (req.query.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const [rows] = await pool.query(
+      `SELECT v.id, v.name, v.type,
+              COUNT(s.id) AS open_slots,
+              SUM(CASE WHEN b.status IN ('PENDING','CONFIRMED','CHECKED_IN','COMPLETED') THEN 1 ELSE 0 END) AS used_slots
+       FROM venues v
+       LEFT JOIN slots s ON s.venue_id = v.id AND DATE(s.start_at) = ?
+       LEFT JOIN booking_slots bs ON bs.slot_id = s.id
+       LEFT JOIN bookings b ON b.id = bs.booking_id
+       GROUP BY v.id, v.name, v.type ORDER BY v.name`,
+      [date]
+    );
+    ok(res, rows.map((r) => ({
+      ...r,
+      utilization_rate: r.open_slots ? Math.round((r.used_slots / r.open_slots) * 1000) / 10 : 0,
+    })));
+  } catch (e) { next(e); }
+});
+
+/** ---- 操作日志 ---- */
+router.get('/admin/logs', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT o.*, u.name AS actor_name FROM operation_logs o
+       LEFT JOIN users u ON u.id = o.actor_id ORDER BY o.created_at DESC LIMIT 200`
+    );
+    ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+module.exports = router;

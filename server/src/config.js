@@ -1,0 +1,41 @@
+/**
+ * 规则卡参数（业务规则卡确认单 No.158，学期内不更换）
+ * 所有取值只在这一处定义；改参数 = 改这里 + 需求说明书，两边必须同步。
+ */
+require('dotenv').config();
+
+module.exports = {
+  port: Number(process.env.PORT || 3000),
+  db: {
+    host: process.env.DB_HOST || '127.0.0.1',
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'zhiyue',
+    connectionLimit: 10,
+  },
+  jwtSecret: process.env.JWT_SECRET || 'dev-secret',
+  checkinSecret: process.env.CHECKIN_SECRET || 'dev-checkin-secret',
+
+  // ---- 业务规则卡（何佳乐 / 158 组差异化取值）----
+  rules: {
+    granularityMin: 30,     // C-01 最小预约粒度 30 分钟
+    maxHours: 2.5,          // C-02 单次最长时长 2.5 小时
+    adjacentAllowed: true,  // C-03 相邻时段允许紧邻（半开区间 [start,end)）
+    advanceDays: 5,         // C-04 提前预约窗口 5 天（含今天）
+    autoReleaseMin: 10,     // C-05 未签到自动释放 10 分钟
+    noShowLimit: 2,         // C-06 爽约 2 次触发停权
+    suspendDays: 14,        // C-06 停权时长 14 天
+    creditFloor: 60,        // 自设约束 C-07：信用分低于 60 不可下单
+    dayOpen: '08:00',       // 场地默认开放起（venues 表可逐场地覆盖）
+    dayClose: '22:00',
+  },
+
+  // ---- AI 找位助手（可选外部 LLM；不配置则规则解析降级）----
+  ai: {
+    apiUrl: process.env.AI_API_URL || '',
+    apiKey: process.env.AI_API_KEY || '',
+    model: process.env.AI_MODEL || '',
+    timeoutMs: 6000,        // 超时即降级（PPT：模型挂了核心功能照样能用）
+  },
+};

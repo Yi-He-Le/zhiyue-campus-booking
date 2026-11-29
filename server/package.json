@@ -1,0 +1,20 @@
+{
+  "name": "zhiyue-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "智约·校园共享空间预约平台 后端 API（专业基础实践·作业二）",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node src/server.js",
+    "start": "node src/server.js",
+    "test": "node test/conflict.test.js",
+    "load": "node test/load.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^18.0.10",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.11.0"
+  }
+}
