@@ -13,6 +13,10 @@ app.use('/api', require('./routes/venues'));
 app.use('/api', require('./routes/bookings'));
 app.use('/api', require('./routes/ai'));
 app.use('/api', require('./routes/admin'));
+app.use('/api', require('./routes/uploads'));
+
+// local 存储适配器：本地磁盘对象的静态访问（cos/oss 驱动时对象直接走云厂商域名）
+app.use('/uploads', express.static(require('path').join(__dirname, '../uploads')));
 
 // 兜底 404
 app.use((req, res) => res.status(404).json({ code: 404, message: '接口不存在', data: null }));

@@ -31,6 +31,22 @@ module.exports = {
     dayClose: '22:00',
   },
 
+  // ---- 对象存储（作业三任务 6：签到照片、场地图片，二进制不进数据库）----
+  // driver=local 本地磁盘（默认，开发环境）；cos=腾讯云 COS/微信云托管；oss=阿里云 OSS
+  storage: {
+    driver: process.env.STORAGE_DRIVER || 'local',
+    publicBaseUrl: process.env.STORAGE_PUBLIC_BASE_URL || '',
+    cosSecretId: process.env.COS_SECRET_ID || '',
+    cosSecretKey: process.env.COS_SECRET_KEY || '',
+    cosBucket: process.env.COS_BUCKET || '',
+    cosRegion: process.env.COS_REGION || '',
+    ossRegion: process.env.OSS_REGION || '',
+    ossAccessKeyId: process.env.OSS_ACCESS_KEY_ID || '',
+    ossAccessKeySecret: process.env.OSS_ACCESS_KEY_SECRET || '',
+    ossBucket: process.env.OSS_BUCKET || '',
+    maxImageMB: 5, // 单张图片上限，防滥用
+  },
+
   // ---- AI 找位助手（可选外部 LLM；不配置则规则解析降级）----
   ai: {
     apiUrl: process.env.AI_API_URL || '',

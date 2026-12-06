@@ -88,10 +88,46 @@ Page({
       }
       await api.post(`/api/bookings/${target.id}/checkin`, { code });
       wx.showToast({ title: '签到成功', icon: 'success' });
-      this.load();
+      // 差异化（作业三）：签到成功后引导上传现场照片，存对象存储、库里只留 URL
+      wx.showModal({
+        title: '上传现场照片',
+        content: '拍一张现场照片帮助管理员核实使用情况（可选）',
+        confirmText: '拍照上传',
+        cancelText: '跳过',
+        success: (r) => {
+          if (r.confirm) this.pickAndUpload(target.id);
+          else this.load();
+        },
+      });
     } catch (e) {
       wx.showModal({ title: '签到失败', content: e.message || '请核对签到码', showCancel: false });
     }
+  },
+
+  /** 选择图片并上传到对象存储（失败不阻塞签到本身）。 */
+  pickAndUpload(bookingId) {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['camera', 'album'],
+      success: (res) => {
+        const filePath = res.tempFiles[0].tempFilePath;
+        wx.showLoading({ title: '上传中' });
+        api.upload('/api/uploads/checkin-photo', filePath, { booking_id: String(bookingId) }, 'photo')
+          .then((d) => {
+            wx.hideLoading();
+            wx.showToast({ title: '照片已存档', icon: 'success' });
+            console.log('checkin photo url =', d.photo_url);
+            this.load();
+          })
+          .catch((e) => {
+            wx.hideLoading();
+            wx.showModal({ title: '照片上传失败', content: e.message || '可稍后在"我的预约"重试', showCancel: false });
+            this.load();
+          });
+      },
+      fail: () => this.load(),
+    });
   },
 
   goMyBookings() {

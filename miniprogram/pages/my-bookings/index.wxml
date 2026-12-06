@@ -16,9 +16,13 @@
     <view class="muted" wx:if="{{item.source === 'ai'}}">来自 AI 找位助手下单</view>
     <view class="muted" wx:if="{{item.cancel_reason}}">备注：{{item.cancel_reason}}</view>
 
-    <view class="ops" wx:if="{{item.canCancel || item.canCheckout || item.canAppeal}}">
+    <image wx:if="{{item.photoUrl}}" class="photo" src="{{item.photoUrl}}" mode="aspectFill"
+           data-url="{{item.photoUrl}}" bindtap="previewPhoto" />
+
+    <view class="ops" wx:if="{{item.canCancel || item.canCheckout || item.canAppeal || item.canUploadPhoto}}">
       <view class="op ghost" wx:if="{{item.canCancel}}" data-id="{{item.id}}" bindtap="doCancel">取消预约</view>
       <view class="op main" wx:if="{{item.canCheckout}}" data-id="{{item.id}}" bindtap="doCheckout">提前结束</view>
+      <view class="op ghost" wx:if="{{item.canUploadPhoto}}" data-id="{{item.id}}" bindtap="uploadPhoto">{{item.photoUrl ? '重传现场照片' : '上传现场照片'}}</view>
       <view class="op ghost" wx:if="{{item.canAppeal}}" data-id="{{item.id}}" bindtap="goAppeal">我要申诉</view>
     </view>
   </view>

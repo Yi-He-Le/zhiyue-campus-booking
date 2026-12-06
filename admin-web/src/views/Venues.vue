@@ -47,6 +47,19 @@ async function createVenue() {
     load();
   } catch (e) { ElMessage.error(e.message); }
 }
+
+/** 上传/更换场地图片：走对象存储（local/cos/oss 由后端 .env 决定），库里只存 URL。 */
+async function uploadImage({ file, row }) {
+  const fd = new FormData();
+  fd.append('image', file);
+  fd.append('venue_id', row.id);
+  try {
+    const d = await api.post('/uploads/venue-image', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+    ElMessage.success(`已上传：${d.image_url}`);
+    load();
+  } catch (e) { ElMessage.error(e.message || '上传失败'); }
+}
+
 </script>
 
 <template>
@@ -66,6 +79,18 @@ async function createVenue() {
       <el-table-column label="审批" width="90">
         <template #default="{ row }">
           <el-tag :type="row.need_approval ? 'warning' : 'success'" size="small">{{ row.need_approval ? '需审批' : '即约' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="图片" width="120">
+        <template #default="{ row }">
+          <el-image v-if="row.image_url" :src="row.image_url" :preview-src-list="[row.image_url]"
+                    fit="cover" style="width:64px;height:44px;border-radius:6px" preview-teleported />
+          <el-upload :show-file-list="false" accept="image/jpeg,image/png,image/webp"
+                     :http-request="(opt) => uploadImage({ file: opt.file, row })">
+            <el-button size="small" type="primary" plain style="margin-top:4px">
+              {{ row.image_url ? '更换图片' : '上传图片' }}
+            </el-button>
+          </el-upload>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="90">

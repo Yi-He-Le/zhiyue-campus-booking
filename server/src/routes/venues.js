@@ -13,7 +13,7 @@ router.get('/venues', authRequired, async (req, res, next) => {
     const params = [];
     if (req.query.type) { where.push('type = ?'); params.push(req.query.type); }
     const sql = `SELECT id, code, name, type, location, capacity, need_approval, status,
-                        open_from, open_to FROM venues ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY code`;
+                        open_from, open_to, image_url FROM venues ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY code`;
     const [rows] = await pool.query(sql, params);
     ok(res, rows);
   } catch (e) { next(e); }

@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+.git
+miniprogram
+admin-web/node_modules
+admin-web/dist
+server/.env
+server/uploads
+deploy
+docs
+*.zip
+*.md
+!README.md

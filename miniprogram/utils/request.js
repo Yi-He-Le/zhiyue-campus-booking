@@ -30,8 +30,35 @@ function request(method, url, data) {
   });
 }
 
+/** 文件上传（multipart）：wx.uploadFile 只支持字符串参数，统一在这里包 Promise。 */
+function upload(url, filePath, formData = {}, name = 'photo') {
+  const app = getApp();
+  return new Promise((resolve, reject) => {
+    wx.uploadFile({
+      url: BASE_URL + url,
+      filePath,
+      name,
+      formData,
+      header: {
+        Authorization: app && app.globalData.token ? `Bearer ${app.globalData.token}` : '',
+      },
+      success(res) {
+        let body = {};
+        try { body = JSON.parse(res.data || '{}'); } catch (_e) { /* 非 JSON 响应按错误处理 */ }
+        if (body.code === 1002 && app) app.logout();
+        if (body.code === 0) resolve(body.data);
+        else reject(body.code ? body : { code: -1, message: '上传失败' });
+      },
+      fail() {
+        reject({ code: -1, message: '网络错误：请确认后端已启动' });
+      },
+    });
+  });
+}
+
 module.exports = {
   get: (url, data) => request('GET', url, data),
   post: (url, data) => request('POST', url, data),
+  upload,
   BASE_URL,
 };
