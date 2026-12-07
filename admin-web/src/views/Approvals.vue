@@ -41,7 +41,7 @@ async function handleAppeal(a, decision) {
   <div class="page-card">
     <h3 class="page-title">预约审批（待审单）</h3>
     <el-table :data="pending">
-      <el-table-column prop="booking_no" label="单号" width="180" />
+      <el-table-column prop="booking_no" label="单号" width="215" />
       <el-table-column prop="venue_name" label="场地" />
       <el-table-column prop="user_name" label="申请人" width="100" />
       <el-table-column prop="start_at" label="开始" width="170" />
@@ -58,7 +58,7 @@ async function handleAppeal(a, decision) {
   <div class="page-card">
     <h3 class="page-title">爽约申诉处理</h3>
     <el-table :data="appeals">
-      <el-table-column prop="booking_no" label="关联单号" width="180" />
+      <el-table-column prop="booking_no" label="关联单号" width="150" />
       <el-table-column prop="user_name" label="申诉人" width="100" />
       <el-table-column prop="reason" label="理由" />
       <el-table-column label="状态" width="90">
