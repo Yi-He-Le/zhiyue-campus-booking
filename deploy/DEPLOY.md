@@ -74,10 +74,10 @@ mysql -u root -p zhiyue < server/sql/demo-data.sql
 7. 对象存储：`STORAGE_DRIVER=cos` 后签到照片/场地图片自动写入云托管内置 COS，
    上传成功返回可公开访问 URL，数据库只存 URL。
 
-## 4. 形态 C：云服务器（备好未用，可随时切换）
+## 4. 形态 C：云服务器（本次实际采用：阿里云 ECS 2 核 2G / Ubuntu 22.04 / 杭州）
 
 ```bash
-# 1) 基础环境：Node 22 + MySQL 8 + Nginx
+# 1) 基础环境：Node 20 LTS + MySQL 8 + Nginx（本次实机：Node 20.20.2 / MySQL 8.0.46 / Nginx 1.18）
 # 2) 数据库
 mysql -u root -p < server/sql/init.sql && mysql -u root -p zhiyue < server/sql/demo-data.sql
 #    安全：只对服务器本机监听 + 每日自动备份
