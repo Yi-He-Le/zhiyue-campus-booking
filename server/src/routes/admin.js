@@ -2,6 +2,7 @@ const express = require('express');
 const { pool, ok, BizError } = require('../db');
 const { authRequired, roleRequired } = require('../middleware/auth');
 const credit = require('../services/credit');
+const config = require('../config');
 
 const router = express.Router();
 // 管理端路由：场地管理员 + 学院管理员（权限矩阵见需求说明书 C-08）
@@ -201,6 +202,123 @@ router.get('/admin/logs', async (req, res, next) => {
        LEFT JOIN users u ON u.id = o.actor_id ORDER BY o.created_at DESC LIMIT 200`
     );
     ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+/** ---- 时段规则：场地开放时段 + 维护窗口（记录单 5.1 六参数的线上投影）---- */
+router.get('/admin/rules', async (req, res, next) => {
+  try {
+    const [venues] = await pool.query(
+      'SELECT id, code, name, type, open_from, open_to, status, capacity FROM venues ORDER BY id'
+    );
+    const [maints] = await pool.query(
+      `SELECT m.id, m.venue_id, m.start_at, m.end_at, m.reason, v.name AS venue_name
+       FROM venue_maintenance m JOIN venues v ON v.id = m.venue_id
+       ORDER BY m.start_at DESC LIMIT 100`
+    );
+    ok(res, { venues, maintenances: maints, params: config.rules });
+  } catch (e) { next(e); }
+});
+
+router.put('/admin/rules/venue/:id', async (req, res, next) => {
+  try {
+    const { open_from, open_to } = req.body || {};
+    const re = /^\d{2}:\d{2}$/;
+    if (!re.test(open_from || '') || !re.test(open_to || '')) throw new BizError(1001, '时间格式应为 HH:MM');
+    if (open_to <= open_from) throw new BizError(1001, '关闭时间必须晚于开放时间');
+    await pool.query('UPDATE venues SET open_from = ?, open_to = ? WHERE id = ?', [open_from, open_to, Number(req.params.id)]);
+    await pool.query(
+      "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'update_rule',?)",
+      [req.user.id, `场地 ${req.params.id} 开放时段 ${open_from}-${open_to}`]
+    );
+    ok(res, null, '开放时段已更新');
+  } catch (e) { next(e); }
+});
+
+router.delete('/admin/rules/maintenance/:id', async (req, res, next) => {
+  try {
+    const [r] = await pool.query('DELETE FROM venue_maintenance WHERE id = ?', [Number(req.params.id)]);
+    if (!r.affectedRows) throw new BizError(3008, '维护窗口不存在');
+    await pool.query(
+      "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'del_maintenance',?)",
+      [req.user.id, `取消维护窗口 #${req.params.id}`]
+    );
+    ok(res, null, '已取消该维护窗口');
+  } catch (e) { next(e); }
+});
+
+/** ---- 信用流水（credit_logs）：谁、因为什么、加减多少分 ---- */
+router.get('/admin/credit/logs', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT c.*, u.name AS user_name, u.student_no, u.credit_score
+       FROM credit_logs c JOIN users u ON u.id = c.user_id
+       ORDER BY c.created_at DESC LIMIT 200`
+    );
+    ok(res, rows);
+  } catch (e) { next(e); }
+});
+
+/** ---- 仪表盘聚合：一次请求返回概览页需要的全部数据，减少首屏串行等待 ---- */
+router.get('/admin/dashboard', async (req, res, next) => {
+  try {
+    const [[pending]] = await pool.query("SELECT COUNT(*) AS c FROM bookings WHERE status='PENDING'");
+    const [[appealPending]] = await pool.query("SELECT COUNT(*) AS c FROM appeals WHERE status='PENDING'");
+    const [[today]] = await pool.query('SELECT COUNT(*) AS c FROM bookings WHERE DATE(start_at) = CURDATE()');
+    const [[active]] = await pool.query("SELECT COUNT(*) AS c FROM bookings WHERE status IN ('PENDING','CONFIRMED','CHECKED_IN')");
+    const [[noshow]] = await pool.query("SELECT COUNT(*) AS c FROM bookings WHERE status='NO_SHOW'");
+    const [[finished]] = await pool.query("SELECT COUNT(*) AS c FROM bookings WHERE status='COMPLETED'");
+    const [[userCnt]] = await pool.query('SELECT COUNT(*) AS c FROM users');
+    const [[venueCnt]] = await pool.query('SELECT COUNT(*) AS c FROM venues');
+    const [[aiCnt]] = await pool.query('SELECT COUNT(*) AS c FROM ai_queries');
+
+    const [trendRows] = await pool.query(
+      `SELECT DATE(created_at) AS d, COUNT(*) AS c FROM bookings
+       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) GROUP BY DATE(created_at)`
+    );
+    const map = new Map(trendRows.map((r) => [String(r.d).slice(0, 10), Number(r.c)]));
+    const trend = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const dt = new Date(Date.now() - i * 86400000);
+      const key = dt.toISOString().slice(0, 10);
+      trend.push({ date: key.slice(5), full: key, count: map.get(key) || 0 });
+    }
+
+    const [util] = await pool.query(
+      `SELECT v.name, COUNT(s.id) AS open_slots,
+              SUM(CASE WHEN b.status IN ('PENDING','CONFIRMED','CHECKED_IN','COMPLETED') THEN 1 ELSE 0 END) AS used_slots
+       FROM venues v
+       LEFT JOIN slots s ON s.venue_id = v.id AND DATE(s.start_at) = CURDATE()
+       LEFT JOIN booking_slots bs ON bs.slot_id = s.id
+       LEFT JOIN bookings b ON b.id = bs.booking_id
+       GROUP BY v.id, v.name ORDER BY v.name`
+    );
+
+    const [recent] = await pool.query(
+      `SELECT o.action, o.detail, o.created_at, u.name AS actor_name
+       FROM operation_logs o LEFT JOIN users u ON u.id = o.actor_id
+       ORDER BY o.created_at DESC LIMIT 8`
+    );
+
+    const [todayList] = await pool.query(
+      `SELECT b.booking_no, b.start_at, b.end_at, b.status, v.name AS venue_name, u.name AS user_name
+       FROM bookings b JOIN venues v ON v.id = b.venue_id JOIN users u ON u.id = b.user_id
+       WHERE DATE(b.start_at) = CURDATE() ORDER BY b.start_at LIMIT 8`
+    );
+
+    ok(res, {
+      kpi: {
+        pending: pending.c, appeal_pending: appealPending.c, today: today.c, active: active.c,
+        no_show: noshow.c, completed: finished.c, users: userCnt.c, venues: venueCnt.c, ai: aiCnt.c,
+      },
+      trend,
+      utilization: util.map((r) => ({
+        ...r,
+        rate: r.open_slots ? Math.round((r.used_slots / r.open_slots) * 1000) / 10 : 0,
+      })),
+      recent,
+      today_list: todayList,
+    });
   } catch (e) { next(e); }
 });
 

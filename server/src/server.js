@@ -13,14 +13,14 @@ async function seedUsers() {
   const accounts = [
     ['2024030202034', '何佳乐', 'student'],
     ['2024000000011', '王老师', 'venue_admin'],
-    ['2024000000022', '李管理员', 'college_admin'],
+    ['2024000000022', '何佳乐', 'college_admin'],
     ['2024000000033', '同学甲', 'student'],
     ['2024000000044', '同学乙', 'student'],
   ];
   for (const [no, name, role] of accounts) {
     await pool.query(
       `INSERT INTO users (student_no, name, password_hash, role) VALUES (?,?,?,?)
-       ON DUPLICATE KEY UPDATE role = VALUES(role)`,
+       ON DUPLICATE KEY UPDATE role = VALUES(role), name = VALUES(name)`,
       [no, name, hash, role]
     );
   }

@@ -11,7 +11,6 @@
     </view>
     <view class="head-links">
       <view class="link-chip" bindtap="goMyBookings">我的预约</view>
-      <view class="link-chip ghost" bindtap="goCredit">信用记录</view>
     </view>
   </view>
 
@@ -59,14 +58,17 @@
 
   <!-- 场地列表 -->
   <view class="venue card" wx:for="{{venues}}" wx:key="id" data-index="{{index}}" bindtap="goBooking">
-    <view class="v-top">
-      <view class="v-name">{{item.name}}</view>
-      <text class="tag {{item.status === 'open' ? 'ok' : 'err'}}">{{item.openLabel}}</text>
-    </view>
-    <view class="muted">{{item.location}} · 容纳 {{item.capacity}} 人</view>
-    <view class="v-tags">
-      <text class="tag">{{item.typeLabel}}</text>
-      <text class="tag {{item.need_approval ? 'warn' : 'ok'}}">{{item.approvalLabel}}</text>
+    <image class="v-cover" wx:if="{{item.image_url}}" src="{{item.image_url}}" mode="aspectFill" lazy-load />
+    <view class="v-main">
+      <view class="v-top">
+        <view class="v-name">{{item.name}}</view>
+        <text class="tag {{item.status === 'open' ? 'ok' : 'err'}}">{{item.openLabel}}</text>
+      </view>
+      <view class="muted v-loc">{{item.location}} · 容纳 {{item.capacity}} 人</view>
+      <view class="v-tags">
+        <text class="tag">{{item.typeLabel}}</text>
+        <text class="tag {{item.need_approval ? 'warn' : 'ok'}}">{{item.approvalLabel}}</text>
+      </view>
     </view>
   </view>
 

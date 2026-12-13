@@ -1,4 +1,32 @@
 <view class="page" wx:if="{{credit}}">
+  <!-- 我的：用户信息 + 预约概览入口 -->
+  <view class="card me-head">
+    <view class="me-avatar">{{user.name[0]}}</view>
+    <view class="me-info">
+      <view class="me-name">{{user.name}}</view>
+      <view class="muted">{{user.student_no}} · 学生</view>
+    </view>
+    <view class="me-score">
+      <view class="ms-num {{credit.credit_score < 60 ? 'low' : ''}}">{{credit.credit_score}}</view>
+      <view class="ms-lbl">信用分</view>
+    </view>
+  </view>
+
+  <view class="quick-row">
+    <view class="quick" bindtap="goBookings">
+      <view class="q-num">{{counts.total}}</view>
+      <view class="q-lbl">全部预约</view>
+    </view>
+    <view class="quick" bindtap="goBookings">
+      <view class="q-num">{{counts.active}}</view>
+      <view class="q-lbl">进行中</view>
+    </view>
+    <view class="quick" bindtap="goBookings">
+      <view class="q-num">{{counts.done}}</view>
+      <view class="q-lbl">已完成</view>
+    </view>
+  </view>
+
   <view class="card score-card">
     <view class="muted">当前信用分</view>
     <view class="big {{credit.credit_score < 60 ? 'low' : ''}}">{{credit.credit_score}}</view>
@@ -29,4 +57,6 @@
     </view>
     <view class="empty" wx:if="{{!credit.logs.length}}">暂无流水</view>
   </view>
+
+  <view class="foot-space"></view>
 </view>

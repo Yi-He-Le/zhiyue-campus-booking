@@ -112,11 +112,11 @@ Page({
 
   /** 头部快捷入口：我的预约 / 信用记录。 */
   goMyBookings() {
-    wx.navigateTo({ url: '/pages/my-bookings/index' });
+    wx.switchTab({ url: '/pages/my-bookings/index' });
   },
 
   goCredit() {
-    wx.navigateTo({ url: '/pages/credit/index' });
+    wx.switchTab({ url: '/pages/credit/index' });
   },
 
   // ---------- AI 找位助手 ----------

@@ -11,3 +11,28 @@
 .delta { font-weight: 700; font-size: 30rpx; font-variant-numeric: tabular-nums; }
 .delta.up { color: #3E6B3E; }
 .delta.down { color: #9C3B2E; }
+
+/* 「我的」页：用户信息 + 三格预约概览 */
+.me-head { display: flex; align-items: center; }
+.me-avatar {
+  width: 96rpx; height: 96rpx; border-radius: 50%; flex: 0 0 96rpx;
+  background: linear-gradient(145deg, #A05A2C, #7C3F18);
+  color: #FFF8F0; font-size: 40rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.me-info { flex: 1; min-width: 0; margin-left: 22rpx; }
+.me-name { font-size: 34rpx; font-weight: 600; }
+.me-score { text-align: center; }
+.ms-num { font-size: 40rpx; font-weight: 700; color: #2E5B4F; line-height: 1.1; }
+.ms-num.low { color: #B4483C; }
+.ms-lbl { font-size: 22rpx; color: #9A8F80; margin-top: 2rpx; }
+
+.quick-row { display: flex; gap: 16rpx; margin: 0 24rpx; }
+.quick {
+  flex: 1; background: #FFFFFF; border-radius: 20rpx; padding: 24rpx 0; text-align: center;
+  box-shadow: 0 2rpx 12rpx rgba(38, 34, 28, .06);
+}
+.q-num { font-size: 38rpx; font-weight: 700; color: #26221C; line-height: 1.1; }
+.q-lbl { font-size: 24rpx; color: #9A8F80; margin-top: 6rpx; }
+
+.foot-space { height: 40rpx; }

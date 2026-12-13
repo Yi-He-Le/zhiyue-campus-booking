@@ -131,6 +131,6 @@ Page({
   },
 
   goMyBookings() {
-    wx.navigateTo({ url: '/pages/my-bookings/index' });
+    wx.switchTab({ url: '/pages/my-bookings/index' });
   },
 });

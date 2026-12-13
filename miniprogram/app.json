@@ -7,6 +7,32 @@
     "pages/appeal/index",
     "pages/credit/index"
   ],
+  "tabBar": {
+    "color": "#9A8F80",
+    "selectedColor": "#2E5B4F",
+    "backgroundColor": "#FFFDF9",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/slot-query/index",
+        "text": "找空档",
+        "iconPath": "images/tab-home.png",
+        "selectedIconPath": "images/tab-home-on.png"
+      },
+      {
+        "pagePath": "pages/my-bookings/index",
+        "text": "我的预约",
+        "iconPath": "images/tab-book.png",
+        "selectedIconPath": "images/tab-book-on.png"
+      },
+      {
+        "pagePath": "pages/credit/index",
+        "text": "我的",
+        "iconPath": "images/tab-me.png",
+        "selectedIconPath": "images/tab-me-on.png"
+      }
+    ]
+  },
   "window": {
     "navigationBarBackgroundColor": "#FAF7F2",
     "navigationBarTextStyle": "black",

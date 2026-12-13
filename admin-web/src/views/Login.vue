@@ -5,22 +5,32 @@ import api from '../api';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
-const no = ref('2024000000022');
+const no = ref('2024030202034');
 const pwd = ref('demo123');
 const loading = ref(false);
 
+/** 三个演示角色均可在此登录；学生登录后进入「我的预约」视角，管理员进入数据概览。 */
+const demoAccounts = [
+  { no: '2024030202034', role: '学生（本人）', pwd: 'demo123' },
+  { no: '2024000000011', role: '场地管理员', pwd: 'demo123' },
+  { no: '2024000000022', role: '学院管理员', pwd: 'demo123' },
+];
+
+function fill(acc) {
+  no.value = acc.no;
+  pwd.value = acc.pwd;
+}
+
 async function login() {
+  if (!no.value || !pwd.value) { ElMessage.warning('请输入学号与密码'); return; }
   loading.value = true;
   try {
     const r = await api.post('/auth/login', { student_no: no.value, password: pwd.value });
-    if (!['venue_admin', 'college_admin'].includes(r.user.role)) {
-      ElMessage.error('请使用管理员账号登录');
-      return;
-    }
     localStorage.setItem('zhiyue_token', r.token);
-    router.push('/venues');
+    ElMessage.success(`欢迎回来，${r.user.name}`);
+    router.push(r.user.role === 'student' ? '/my' : '/dashboard');
   } catch (e) {
-    alert(e.message || '登录失败');
+    ElMessage.error(e.message || '登录失败');
   } finally {
     loading.value = false;
   }
@@ -37,19 +47,40 @@ async function login() {
         <li>维护窗口、并发抢位、超时爽约全部由服务端规则兜底</li>
         <li>AI 找位助手只做语言翻译，可用性一律走确定性 SQL</li>
       </ul>
+      <div class="stats">
+        <div class="st"><b>3</b><span>在管场地</span></div>
+        <div class="st"><b>30</b><span>分钟切片</span></div>
+        <div class="st"><b>5</b><span>天预约窗口</span></div>
+      </div>
       <div class="meta">生产环境 · 阿里云 ECS（杭州） · Nginx + Node.js + MySQL</div>
     </section>
 
     <section class="form-side">
       <div class="login-card">
-        <h2>管理员登录</h2>
-        <p class="muted">学院管理员：2024000000022 / demo123</p>
-        <el-input v-model="no" placeholder="学号/工号" size="large" style="margin-bottom:12px" />
-        <el-input v-model="pwd" type="password" placeholder="密码" size="large" show-password
+        <h2>登录管理后台</h2>
+        <p class="muted">学生账号进入「我的预约」视角，管理员账号进入数据概览</p>
+
+        <label class="lb">学号 / 工号</label>
+        <el-input v-model="no" placeholder="请输入学号或工号" size="large"
+                  style="margin-bottom:14px" @keyup.enter="login" />
+
+        <label class="lb">密码</label>
+        <el-input v-model="pwd" type="password" placeholder="请输入密码" size="large" show-password
                   @keyup.enter="login" />
-        <el-button type="primary" size="large" style="width:100%;margin-top:18px"
-                   :loading="loading" @click="login">登录</el-button>
-        <p class="hint">场地管理员账号：2024000000011 / demo123</p>
+
+        <el-button type="primary" size="large" style="width:100%;margin-top:22px"
+                   :loading="loading" @click="login">登 录</el-button>
+
+        <div class="quick">
+          <div class="quick-title">一键填充演示账号</div>
+          <div class="quick-btns">
+            <button v-for="a in demoAccounts" :key="a.no" class="qb" @click="fill(a)">
+              <span class="qb-role">{{ a.role }}</span>
+              <span class="qb-no">{{ a.no }}</span>
+            </button>
+          </div>
+          <p class="quick-note">演示口令统一为 demo123，评审期间不改动。</p>
+        </div>
       </div>
     </section>
   </div>
@@ -59,29 +90,47 @@ async function login() {
 .login-wrap { min-height: 100vh; display: flex; }
 
 .pitch {
-  flex: 1; min-width: 0; padding: 76px 64px;
+  flex: 1; min-width: 0; padding: 72px 64px 130px;
   background: linear-gradient(155deg, #1F3A34 0%, #172C28 60%, #122320 100%);
   color: #EFE9DC; display: flex; flex-direction: column;
+  justify-content: center; position: relative;
 }
-.logo { font-size: 15px; letter-spacing: 8px; color: #C08A2E; }
-.pitch h1 { margin: 26px 0 0; font-size: 38px; line-height: 1.42; font-weight: 700; letter-spacing: 1px; }
-.points { margin: 34px 0 0; padding: 0; list-style: none; }
+.logo { font-size: 16px; letter-spacing: 9px; color: #C08A2E; }
+.pitch h1 { margin: 26px 0 0; font-size: 40px; line-height: 1.4; font-weight: 800; letter-spacing: 1px; }
+.points { margin: 32px 0 0; padding: 0; list-style: none; }
 .points li {
-  position: relative; padding-left: 18px; margin-bottom: 14px;
-  font-size: 14px; line-height: 1.75; color: #B9C8C1;
+  position: relative; padding-left: 19px; margin-bottom: 15px;
+  font-size: 15px; line-height: 1.75; color: #B9C8C1;
 }
 .points li::before {
-  content: ""; position: absolute; left: 0; top: 10px;
+  content: ""; position: absolute; left: 0; top: 11px;
   width: 6px; height: 6px; border-radius: 50%; background: #C08A2E;
 }
-.meta { margin-top: auto; font-size: 12px; color: #7E948C; letter-spacing: .5px; }
+.stats { display: flex; gap: 38px; margin-top: 30px; }
+.st { display: flex; flex-direction: column; }
+.st b { font-size: 30px; font-weight: 800; color: #F5E9CF; line-height: 1; }
+.st span { font-size: 12.5px; color: #8FA9A0; margin-top: 7px; }
+.meta { position: absolute; left: 64px; bottom: 56px; font-size: 12.5px; color: #7E948C; letter-spacing: .5px; }
 
-.form-side { width: 520px; flex: 0 0 520px; display: flex; align-items: center; justify-content: center; }
+.form-side { width: 620px; flex: 0 0 620px; display: flex; align-items: center; justify-content: center; }
 .login-card {
-  width: 360px; background: #FFF; padding: 34px 32px 30px; border-radius: 16px;
-  border: 1px solid #E7E0D5; box-shadow: 0 20px 48px -28px rgba(35, 32, 27, .38);
+  width: 396px; background: #FFF; padding: 38px 34px 28px; border-radius: 18px;
+  border: 1px solid #E7E0D5; box-shadow: 0 24px 56px -30px rgba(35, 32, 27, .42);
 }
-.login-card h2 { margin: 0 0 8px; font-size: 21px; letter-spacing: .5px; }
-.muted { color: #9A8F80; font-size: 12px; margin: 0 0 20px; }
-.hint { color: #A99E8E; font-size: 12px; margin: 16px 0 0; text-align: center; }
+.login-card h2 { margin: 0 0 8px; font-size: 23px; letter-spacing: .4px; font-weight: 800; }
+.muted { color: #9A8F80; font-size: 13px; margin: 0 0 24px; line-height: 1.6; }
+.lb { display: block; font-size: 13px; color: #7A7264; margin-bottom: 7px; }
+
+.quick { margin-top: 24px; padding-top: 18px; border-top: 1px dashed #E7E0D5; }
+.quick-title { font-size: 12.5px; color: #A99E8E; margin-bottom: 10px; }
+.quick-btns { display: flex; flex-direction: column; gap: 7px; }
+.qb {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #FAF7F2; border: 1px solid #E7E0D5; border-radius: 9px;
+  padding: 9px 13px; cursor: pointer; transition: all .15s; text-align: left;
+}
+.qb:hover { border-color: #C08A2E; background: #FDF7EA; }
+.qb-role { font-size: 13px; color: #4A4438; }
+.qb-no { font-size: 12.5px; color: #A99E8E; font-variant-numeric: tabular-nums; }
+.quick-note { font-size: 11.5px; color: #B3A897; margin: 10px 0 0; text-align: center; }
 </style>

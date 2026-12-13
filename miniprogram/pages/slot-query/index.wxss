@@ -42,8 +42,16 @@
 }
 .ft.on { background: #26221C; color: #FAF7F2; }
 
+/* 场地卡片：左图右信息，贴近常规生活类 App 的列表样式 */
+.venue { display: flex; align-items: stretch; padding: 18rpx; }
+.v-cover {
+  width: 208rpx; height: 208rpx; border-radius: 16rpx;
+  flex: 0 0 208rpx; background: #F1EBE1;
+}
+.v-main { flex: 1; min-width: 0; margin-left: 22rpx; display: flex; flex-direction: column; justify-content: center; }
 .v-top { display: flex; justify-content: space-between; align-items: center; }
-.v-name { font-size: 30rpx; font-weight: 600; }
+.v-name { font-size: 32rpx; font-weight: 600; flex: 1; min-width: 0; }
+.v-loc { margin-top: 8rpx; }
 .v-tags { margin-top: 14rpx; }
 
 .foot-space { height: 40rpx; }

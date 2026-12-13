@@ -103,7 +103,7 @@ Page({
     try {
       await api.post('/api/bookings', { venue_id: this.data.venueId, start_at: start, end_at: end });
       wx.showToast({ title: '预约成功', icon: 'success' });
-      setTimeout(() => wx.redirectTo({ url: '/pages/my-bookings/index' }), 800);
+      setTimeout(() => wx.switchTab({ url: '/pages/my-bookings/index' }), 800);
     } catch (e) {
       let content = e.message || '预约失败';
       if (e.code === 3004 && e.data && e.data.suggestions && e.data.suggestions.length) {
