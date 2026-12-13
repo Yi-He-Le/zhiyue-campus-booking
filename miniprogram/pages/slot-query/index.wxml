@@ -17,8 +17,14 @@
   <!-- AI 找位助手 -->
   <view class="card">
     <view class="ai-head" bindtap="toggleAI">
-      <text class="title">AI 找位助手</text>
-      <text class="muted">{{aiShow ? '收起' : '说一句话，帮你找齐'}}</text>
+      <view class="ai-brand">
+        <text class="ai-dot">AI</text>
+        <text class="title">AI 找位助手</text>
+      </view>
+      <view class="ai-hint">
+        <text class="muted">{{aiShow ? '收起' : '说一句话，帮你找齐'}}</text>
+        <text class="ai-caret {{aiShow ? 'up' : ''}}">›</text>
+      </view>
     </view>
     <view class="ai-body" wx:if="{{aiShow}}">
       <input class="ai-input" placeholder="例如：明天下午三点，两个人，安静点的地方" value="{{aiText}}" bindinput="onAiInput" />

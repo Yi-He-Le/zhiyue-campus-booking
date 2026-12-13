@@ -155,40 +155,40 @@ function canCancel(b) {
 .me { display: flex; align-items: center; gap: 14px; }
 .avatar {
   width: 52px; height: 52px; border-radius: 50%;
-  background: linear-gradient(145deg, #C08A2E, #8C6320);
-  color: #1B1205; font-weight: 800; font-size: 21px;
+  background: linear-gradient(145deg, #4F74E8, #2442A8);
+  color: #FFFFFF; font-weight: 800; font-size: 21px;
   display: flex; align-items: center; justify-content: center;
 }
-.me-name { font-size: 19px; font-weight: 700; color: #23201B; }
-.me-no { font-size: 13px; color: #9A8F80; margin-top: 4px; }
+.me-name { font-size: 19px; font-weight: 700; color: #1B2130; }
+.me-no { font-size: 13px; color: #7E8798; margin-top: 4px; }
 .score-box {
-  background: #F1F5F2; border: 1px solid #DCE8E2; border-radius: 12px;
+  background: #EFF4FB; border: 1px solid #DCE4F5; border-radius: 12px;
   padding: 14px 24px; text-align: center; min-width: 132px;
 }
-.score-box.warn { background: #FDF3F1; border-color: #F0CBC4; }
-.score-box.low { background: #FDF7EA; border-color: #EBD9AE; }
-.score-num { font-size: 30px; font-weight: 800; color: #2E5B4F; line-height: 1; }
-.score-box.warn .score-num { color: #B4483C; }
-.score-box.low .score-num { color: #A8751F; }
-.score-lbl { font-size: 12.5px; color: #7A7264; margin-top: 6px; }
-.score-tip { font-size: 11.5px; color: #A99E8E; margin-top: 4px; }
+.score-box.warn { background: #FDF3F1; border-color: #F4CACA; }
+.score-box.low { background: #FFF7E6; border-color: #F2E2BE; }
+.score-num { font-size: 30px; font-weight: 800; color: #3056D3; line-height: 1; }
+.score-box.warn .score-num { color: #D14343; }
+.score-box.low .score-num { color: #B77A12; }
+.score-lbl { font-size: 12.5px; color: #5A6377; margin-top: 6px; }
+.score-tip { font-size: 11.5px; color: #8B93A5; margin-top: 4px; }
 .mini-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: 1; min-width: 320px; }
-.mini { background: #FAF7F2; border: 1px solid #E7E0D5; border-radius: 12px; padding: 12px 16px; text-align: center; }
-.mini .n { display: block; font-size: 22px; font-weight: 800; color: #23201B; line-height: 1; }
-.mini .n.red { color: #B4483C; }
-.mini .l { display: block; font-size: 12px; color: #9A8F80; margin-top: 6px; }
-.v-name { font-size: 14.5px; font-weight: 600; color: #2C2721; }
-.v-code { font-size: 12px; color: #A99E8E; margin-top: 3px; }
-.mono { font-variant-numeric: tabular-nums; font-size: 13.5px; color: #3A342A; }
-.mono.small { font-size: 12.5px; color: #7A7264; }
-.to { color: #C9BFAE; margin: 0 6px; }
-.none { color: #C9BFAE; }
+.mini { background: #F7F9FC; border: 1px solid #E4E9F2; border-radius: 12px; padding: 12px 16px; text-align: center; }
+.mini .n { display: block; font-size: 22px; font-weight: 800; color: #1B2130; line-height: 1; }
+.mini .n.red { color: #D14343; }
+.mini .l { display: block; font-size: 12px; color: #7E8798; margin-top: 6px; }
+.v-name { font-size: 14.5px; font-weight: 600; color: #1B2130; }
+.v-code { font-size: 12px; color: #8B93A5; margin-top: 3px; }
+.mono { font-variant-numeric: tabular-nums; font-size: 13.5px; color: #2A3245; }
+.mono.small { font-size: 12.5px; color: #5A6377; }
+.to { color: #C8D0E0; margin: 0 6px; }
+.none { color: #C8D0E0; }
 .credit-list { display: flex; flex-direction: column; }
-.cl-item { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px dashed #EFE9DE; }
+.cl-item { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px dashed #E9EDF5; }
 .cl-item:last-child { border-bottom: none; }
 .cl-delta { width: 52px; flex: 0 0 52px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.cl-delta.up { color: #2E7D5B; }
-.cl-delta.down { color: #B4483C; }
-.cl-reason { flex: 1; font-size: 14px; color: #3A342A; }
-.cl-time { font-size: 12.5px; color: #B3A897; font-variant-numeric: tabular-nums; }
+.cl-delta.up { color: #17A673; }
+.cl-delta.down { color: #D14343; }
+.cl-reason { flex: 1; font-size: 14px; color: #2A3245; }
+.cl-time { font-size: 12.5px; color: #AAB2C2; font-variant-numeric: tabular-nums; }
 </style>

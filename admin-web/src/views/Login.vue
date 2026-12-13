@@ -11,9 +11,9 @@ const loading = ref(false);
 
 /** 三个演示角色均可在此登录；学生登录后进入「我的预约」视角，管理员进入数据概览。 */
 const demoAccounts = [
-  { no: '2024030202034', role: '学生（本人）', pwd: 'demo123' },
+  { no: '2024030202034', role: '学院管理员（本人）', pwd: 'demo123' },
   { no: '2024000000011', role: '场地管理员', pwd: 'demo123' },
-  { no: '2024000000022', role: '学院管理员', pwd: 'demo123' },
+  { no: '2024000000022', role: '学生（小程序端）', pwd: 'demo123' },
 ];
 
 function fill(acc) {
@@ -91,46 +91,46 @@ async function login() {
 
 .pitch {
   flex: 1; min-width: 0; padding: 72px 64px 130px;
-  background: linear-gradient(155deg, #1F3A34 0%, #172C28 60%, #122320 100%);
-  color: #EFE9DC; display: flex; flex-direction: column;
+  background: linear-gradient(155deg, #0F1726 0%, #1A2542 58%, #0C1421 100%);
+  color: #D3DAE9; display: flex; flex-direction: column;
   justify-content: center; position: relative;
 }
-.logo { font-size: 16px; letter-spacing: 9px; color: #C08A2E; }
+.logo { font-size: 16px; letter-spacing: 9px; color: #4F74E8; }
 .pitch h1 { margin: 26px 0 0; font-size: 40px; line-height: 1.4; font-weight: 800; letter-spacing: 1px; }
 .points { margin: 32px 0 0; padding: 0; list-style: none; }
 .points li {
   position: relative; padding-left: 19px; margin-bottom: 15px;
-  font-size: 15px; line-height: 1.75; color: #B9C8C1;
+  font-size: 15px; line-height: 1.75; color: #A9B5CC;
 }
 .points li::before {
   content: ""; position: absolute; left: 0; top: 11px;
-  width: 6px; height: 6px; border-radius: 50%; background: #C08A2E;
+  width: 6px; height: 6px; border-radius: 50%; background: #4F74E8;
 }
 .stats { display: flex; gap: 38px; margin-top: 30px; }
 .st { display: flex; flex-direction: column; }
-.st b { font-size: 30px; font-weight: 800; color: #F5E9CF; line-height: 1; }
-.st span { font-size: 12.5px; color: #8FA9A0; margin-top: 7px; }
-.meta { position: absolute; left: 64px; bottom: 56px; font-size: 12.5px; color: #7E948C; letter-spacing: .5px; }
+.st b { font-size: 30px; font-weight: 800; color: #FFFFFF; line-height: 1; }
+.st span { font-size: 12.5px; color: #8C99B0; margin-top: 7px; }
+.meta { position: absolute; left: 64px; bottom: 56px; font-size: 12.5px; color: #7C8AA4; letter-spacing: .5px; }
 
 .form-side { width: 620px; flex: 0 0 620px; display: flex; align-items: center; justify-content: center; }
 .login-card {
   width: 396px; background: #FFF; padding: 38px 34px 28px; border-radius: 18px;
-  border: 1px solid #E7E0D5; box-shadow: 0 24px 56px -30px rgba(35, 32, 27, .42);
+  border: 1px solid #E4E9F2; box-shadow: 0 24px 56px -30px rgba(21, 27, 45, .42);
 }
 .login-card h2 { margin: 0 0 8px; font-size: 23px; letter-spacing: .4px; font-weight: 800; }
-.muted { color: #9A8F80; font-size: 13px; margin: 0 0 24px; line-height: 1.6; }
-.lb { display: block; font-size: 13px; color: #7A7264; margin-bottom: 7px; }
+.muted { color: #7E8798; font-size: 13px; margin: 0 0 24px; line-height: 1.6; }
+.lb { display: block; font-size: 13px; color: #5A6377; margin-bottom: 7px; }
 
-.quick { margin-top: 24px; padding-top: 18px; border-top: 1px dashed #E7E0D5; }
-.quick-title { font-size: 12.5px; color: #A99E8E; margin-bottom: 10px; }
+.quick { margin-top: 24px; padding-top: 18px; border-top: 1px dashed #E4E9F2; }
+.quick-title { font-size: 12.5px; color: #8B93A5; margin-bottom: 10px; }
 .quick-btns { display: flex; flex-direction: column; gap: 7px; }
 .qb {
   display: flex; justify-content: space-between; align-items: center;
-  background: #FAF7F2; border: 1px solid #E7E0D5; border-radius: 9px;
+  background: #F7F9FC; border: 1px solid #E4E9F2; border-radius: 9px;
   padding: 9px 13px; cursor: pointer; transition: all .15s; text-align: left;
 }
-.qb:hover { border-color: #C08A2E; background: #FDF7EA; }
-.qb-role { font-size: 13px; color: #4A4438; }
-.qb-no { font-size: 12.5px; color: #A99E8E; font-variant-numeric: tabular-nums; }
-.quick-note { font-size: 11.5px; color: #B3A897; margin: 10px 0 0; text-align: center; }
+.qb:hover { border-color: #4F74E8; background: #EEF3FF; }
+.qb-role { font-size: 13px; color: #303849; }
+.qb-no { font-size: 12.5px; color: #8B93A5; font-variant-numeric: tabular-nums; }
+.quick-note { font-size: 11.5px; color: #AAB2C2; margin: 10px 0 0; text-align: center; }
 </style>

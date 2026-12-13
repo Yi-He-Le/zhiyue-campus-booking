@@ -1,8 +1,22 @@
 const api = require('../../utils/request');
 
+const pad = (n) => String(n).padStart(2, '0');
+/** 统一用 '/' 分隔解析，避免 iOS 对 'YYYY-MM-DD HH:mm:ss' 解析不稳 */
+const toDate = (v) => {
+  if (!v) return null;
+  const d = new Date(String(v).replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/-/g, '/').trim());
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+/** 流水时间：12-13 16:00（列表里带秒太长） */
+const shortTime = (v) => {
+  const d = toDate(v);
+  return d ? `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+};
+
 Page({
   data: {
     credit: null,
+    logs: [],
     suspended: false,
     suspendLeft: '',
     user: null,
@@ -18,13 +32,19 @@ Page({
   async load() {
     try {
       const c = await api.get('/api/credit/me');
-      const suspended = !!c.suspended_until && new Date(c.suspended_until.replace(' ', 'T')) > new Date();
+      const until = toDate(c.suspended_until);
+      const suspended = !!until && until > new Date();
       let suspendLeft = '';
       if (suspended) {
-        const hours = Math.ceil((new Date(c.suspended_until.replace(' ', 'T')) - new Date()) / 3600000);
+        const hours = Math.ceil((until - new Date()) / 3600000);
         suspendLeft = hours >= 24 ? `${Math.floor(hours / 24)} 天 ${hours % 24} 小时` : `${hours} 小时`;
       }
-      this.setData({ credit: c, suspended, suspendLeft });
+      this.setData({
+        credit: c,
+        logs: (c.logs || []).map((x) => ({ ...x, timeText: shortTime(x.created_at) })),
+        suspended,
+        suspendLeft,
+      });
       // 预约数量统计，用于「我的」页的头两格
       const list = await api.get('/api/bookings/mine');
       const counts = {

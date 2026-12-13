@@ -11,9 +11,16 @@ router.get('/venues', authRequired, async (req, res, next) => {
   try {
     const where = [];
     const params = [];
-    if (req.query.type) { where.push('type = ?'); params.push(req.query.type); }
-    const sql = `SELECT id, code, name, type, location, capacity, need_approval, status,
-                        open_from, open_to, image_url FROM venues ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY code`;
+    if (req.query.type) { where.push('v.type = ?'); params.push(req.query.type); }
+    // in_maintenance：当前时刻落在维护窗口内；next_maintenance：最近一次未来维护的开始时间。
+    // 页面靠这两个字段区分「开放 / 维护中 / 已排维护」，否则登记完维护窗口列表上完全看不出来。
+    const sql = `SELECT v.id, v.code, v.name, v.type, v.location, v.capacity, v.need_approval, v.status,
+                        v.open_from, v.open_to, v.image_url,
+                        EXISTS(SELECT 1 FROM venue_maintenance m
+                                WHERE m.venue_id = v.id AND NOW() BETWEEN m.start_at AND m.end_at) AS in_maintenance,
+                        (SELECT MIN(m.start_at) FROM venue_maintenance m
+                          WHERE m.venue_id = v.id AND m.start_at > NOW()) AS next_maintenance
+                   FROM venues v ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY v.code`;
     const [rows] = await pool.query(sql, params);
     ok(res, rows);
   } catch (e) { next(e); }

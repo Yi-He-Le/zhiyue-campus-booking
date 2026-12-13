@@ -11,9 +11,9 @@ const jobs = require('./jobs/release');
 async function seedUsers() {
   const hash = bcrypt.hashSync('demo123', 10);
   const accounts = [
-    ['2024030202034', '何佳乐', 'student'],
+    ['2024030202034', '何佳乐', 'college_admin'],
     ['2024000000011', '王老师', 'venue_admin'],
-    ['2024000000022', '何佳乐', 'college_admin'],
+    ['2024000000022', '何佳乐', 'student'],
     ['2024000000033', '同学甲', 'student'],
     ['2024000000044', '同学乙', 'student'],
   ];

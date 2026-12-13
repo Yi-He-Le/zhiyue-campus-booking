@@ -157,21 +157,21 @@ function isFuture(t) { return new Date(String(t).replace(' ', 'T')) >= new Date(
 <style scoped>
 .rule-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .rule {
-  background: linear-gradient(180deg, #FDFBF7, #F7F2E9);
-  border: 1px solid #E7E0D5; border-radius: 12px; padding: 16px 18px;
-  border-left: 3px solid #C08A2E;
+  background: linear-gradient(180deg, #FFFFFF, #F1F5FE);
+  border: 1px solid #E4E9F2; border-radius: 12px; padding: 16px 18px;
+  border-left: 3px solid #4F74E8;
 }
 .rule-head { display: flex; align-items: center; gap: 8px; }
 .rule-code {
-  font-size: 11.5px; color: #A8751F; background: #F6EBD6;
+  font-size: 11.5px; color: #3056D3; background: #E4EBFB;
   border-radius: 4px; padding: 1px 6px; letter-spacing: .5px;
 }
-.rule-name { font-size: 13px; color: #7A7264; }
-.rule-val { font-size: 19px; font-weight: 800; color: #2E5B4F; margin-top: 10px; letter-spacing: -.3px; }
-.rule-note { font-size: 12.5px; color: #9A8F80; margin-top: 7px; line-height: 1.6; }
-.slot-txt { font-variant-numeric: tabular-nums; font-size: 14px; color: #3A342A; }
+.rule-name { font-size: 13px; color: #5A6377; }
+.rule-val { font-size: 19px; font-weight: 800; color: #3056D3; margin-top: 10px; letter-spacing: -.3px; }
+.rule-note { font-size: 12.5px; color: #7E8798; margin-top: 7px; line-height: 1.6; }
+.slot-txt { font-variant-numeric: tabular-nums; font-size: 14px; color: #2A3245; }
 .edit-row { display: flex; align-items: center; gap: 6px; }
-.dash { color: #A99E8E; }
-code { background: #F3EFE6; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; color: #7A5B18; }
+.dash { color: #8B93A5; }
+code { background: #F1F4FC; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; color: #3056D3; }
 @media (max-width: 1300px) { .rule-grid { grid-template-columns: repeat(2, 1fr); } }
 </style>

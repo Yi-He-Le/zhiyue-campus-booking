@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage } from 'element-plus';
 import api from '../api';
 
 const venues = ref([]);
@@ -39,7 +39,9 @@ const filtered = computed(() => {
   return venues.value.filter((v) => {
     if (kw && ![v.code, v.name, v.location].some((x) => String(x || '').toLowerCase().includes(kw))) return false;
     if (typeFilter.value && v.type !== typeFilter.value) return false;
-    if (statusFilter.value && v.status !== statusFilter.value) return false;
+    if (statusFilter.value === 'maintenance') {
+      if (!v.in_maintenance) return false;
+    } else if (statusFilter.value && v.status !== statusFilter.value) return false;
     if (approvalFilter.value && String(v.need_approval) !== approvalFilter.value) return false;
     return true;
   });
@@ -62,20 +64,68 @@ async function toggleStatus(v) {
   } catch (e) { ElMessage.error(e.message || '状态切换失败'); }
 }
 
-async function addMaintenance(v) {
-  try {
-    const { value } = await ElMessageBox.prompt(
-      '按「开始时间 , 结束时间 , 原因」填写，例如：2026-12-20 09:00 , 2026-12-20 12:00 , 投影仪检修',
-      `为「${v.name}」登记维护窗口`,
-      { inputPlaceholder: '2026-12-20 09:00 , 2026-12-20 12:00 , 原因', confirmButtonText: '登记', cancelButtonText: '取消' }
-    );
-    const [s, e2, reason] = String(value || '').split(',').map((x) => x.trim());
-    if (!s || !e2) { ElMessage.warning('起止时间不能为空'); return; }
-    await api.post(`/admin/venues/${v.id}/maintenance`, { start_at: s, end_at: e2, reason: reason || '维护' });
-    ElMessage.success('维护窗口已登记，该时段空档查询会自动排除');
-  } catch (e) {
-    if (e && e.message && e.message !== 'cancel') ElMessage.error(e.message);
+/* ---------- 维护窗口：用日期选择器取代手填字符串 ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+const toDate = (v) => {
+  if (!v) return null;
+  const d = v instanceof Date ? v : new Date(String(v).replace(' ', 'T'));
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+/** 状态列副文案：12-20 09:00 起维护 */
+const fmtBrief = (v) => {
+  const d = toDate(v);
+  return d ? `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+};
+const fmtDT = (d) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+
+const showMaint = ref(false);
+const maintVenue = ref(null);
+const maintSaving = ref(false);
+const maintForm = ref({ start: '', end: '', reason: '' });
+
+function openMaintenance(v) {
+  // 默认「现在起 2 小时」：点维护通常是马上要停用场地，确认后立刻变「维护中」，
+  // 若默认排到未来，登记完列表看着毫无变化，会以为操作没生效。
+  const start = new Date(Date.now() - 30000);
+  maintVenue.value = v;
+  maintForm.value = {
+    start: fmtDT(start),
+    end: fmtDT(new Date(start.getTime() + 2 * 3600000)),
+    reason: '',
+  };
+  showMaint.value = true;
+}
+
+const maintDuration = computed(() => {
+  const a = new Date(String(maintForm.value.start).replace(' ', 'T'));
+  const b = new Date(String(maintForm.value.end).replace(' ', 'T'));
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b <= a) return '';
+  const h = (b - a) / 3600000;
+  return h >= 24 ? `${(h / 24).toFixed(1)} 天` : `${Number(h.toFixed(1))} 小时`;
+});
+
+async function submitMaintenance() {
+  const f = maintForm.value;
+  if (!f.start || !f.end) { ElMessage.warning('请选择维护起止时间'); return; }
+  if (new Date(f.end.replace(' ', 'T')) <= new Date(f.start.replace(' ', 'T'))) {
+    ElMessage.warning('结束时间必须晚于开始时间');
+    return;
   }
+  maintSaving.value = true;
+  try {
+    const v = maintVenue.value;
+    await api.post(`/admin/venues/${v.id}/maintenance`, {
+      start_at: f.start, end_at: f.end, reason: f.reason.trim() || '场地维护',
+    });
+    const started = new Date(f.start.replace(' ', 'T')) <= new Date();
+    ElMessage.success(started ? `「${v.name}」已进入维护中，该时段空档自动排除` : `已为「${v.name}」排定维护，到点自动生效`);
+    showMaint.value = false;
+    load();
+  } catch (e) {
+    ElMessage.error(e.message || '维护登记失败');
+  }
+  maintSaving.value = false;
 }
 
 async function createVenue() {
@@ -130,6 +180,7 @@ async function uploadImage({ file, row }) {
       </el-select>
       <el-select v-model="statusFilter" placeholder="全部状态" clearable style="width:130px" @change="page = 1">
         <el-option value="open" label="开放中" />
+        <el-option value="maintenance" label="维护中" />
         <el-option value="closed" label="已关闭" />
       </el-select>
       <el-select v-model="approvalFilter" placeholder="全部审批方式" clearable style="width:150px" @change="page = 1">
@@ -174,17 +225,20 @@ async function uploadImage({ file, row }) {
           <span class="time-txt">{{ String(row.open_from || '08:00').slice(0, 5) }}–{{ String(row.open_to || '22:00').slice(0, 5) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="96">
+      <el-table-column label="状态" width="152">
         <template #default="{ row }">
-          <el-tag :type="row.status === 'open' ? 'success' : 'info'" effect="dark">
-            {{ row.status === 'open' ? '开放' : '关闭' }}
-          </el-tag>
+          <el-tag v-if="row.in_maintenance" type="warning" effect="dark">维护中</el-tag>
+          <el-tag v-else-if="row.status === 'open'" type="success" effect="dark">开放</el-tag>
+          <el-tag v-else type="info" effect="dark">关闭</el-tag>
+          <div v-if="!row.in_maintenance && row.next_maintenance" class="next-m">
+            {{ fmtBrief(row.next_maintenance) }} 起维护
+          </div>
         </template>
       </el-table-column>
       <el-table-column v-if="isAdmin" label="操作" width="230" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="toggleStatus(row)">{{ row.status === 'open' ? '关闭' : '开放' }}</el-button>
-          <el-button size="small" @click="addMaintenance(row)">维护</el-button>
+          <el-button size="small" @click="openMaintenance(row)">维护</el-button>
           <el-upload :show-file-list="false" accept="image/jpeg,image/png,image/webp"
                      :http-request="(opt) => uploadImage({ file: opt.file, row })" style="display:inline-block">
             <el-button size="small" type="primary" plain>{{ row.image_url ? '换图' : '上传图' }}</el-button>
@@ -221,23 +275,55 @@ async function uploadImage({ file, row }) {
       <el-button type="primary" :loading="creating" @click="createVenue">创建场地</el-button>
     </template>
   </el-dialog>
+
+  <el-dialog v-model="showMaint" :title="`为「${maintVenue?.name || ''}」登记维护窗口`" width="540">
+    <el-form label-width="92px">
+      <el-form-item label="开始时间">
+        <el-date-picker v-model="maintForm.start" type="datetime" value-format="YYYY-MM-DD HH:mm:ss"
+                        format="YYYY-MM-DD HH:mm" :clearable="false" style="width:100%" />
+      </el-form-item>
+      <el-form-item label="结束时间">
+        <el-date-picker v-model="maintForm.end" type="datetime" value-format="YYYY-MM-DD HH:mm:ss"
+                        format="YYYY-MM-DD HH:mm" :clearable="false" style="width:100%" />
+      </el-form-item>
+      <el-form-item label="维护原因">
+        <el-input v-model="maintForm.reason" maxlength="60" placeholder="如 投影仪检修 / 社团活动占用" />
+      </el-form-item>
+    </el-form>
+    <div class="maint-tip">
+      <p>维护时段不会出现在小程序的可选空档里，已产生的预约不受影响。</p>
+      <p>开始时间早于当前时刻则立即生效，列表状态列会变成「维护中」。</p>
+      <p v-if="maintDuration">本次维护时长 <b>{{ maintDuration }}</b>。</p>
+    </div>
+    <template #footer>
+      <el-button @click="showMaint = false">取消</el-button>
+      <el-button type="primary" :loading="maintSaving" @click="submitMaintenance">确认登记</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <style scoped>
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
-.sch { color: #A99E8E; font-size: 16px; }
+.sch { color: #8B93A5; font-size: 16px; }
 .v-cell { display: flex; align-items: center; gap: 12px; }
-.thumb { width: 96px; height: 66px; border-radius: 8px; flex: 0 0 96px; border: 1px solid #EFE9DE; }
+.thumb { width: 96px; height: 66px; border-radius: 8px; flex: 0 0 96px; border: 1px solid #E9EDF5; }
 .thumb.ph {
   display: flex; align-items: center; justify-content: center;
-  background: #F6F1E8; color: #B3A897; font-size: 11px;
+  background: #F2F5FB; color: #AAB2C2; font-size: 11px;
 }
-.v-name { font-size: 14.5px; font-weight: 600; color: #2C2721; line-height: 1.4; }
-.v-code { font-size: 12.5px; color: #A99E8E; margin-top: 3px; letter-spacing: .3px; }
+.v-name { font-size: 14.5px; font-weight: 600; color: #1B2130; line-height: 1.4; }
+.v-code { font-size: 12.5px; color: #8B93A5; margin-top: 3px; letter-spacing: .3px; }
 .type-pill {
-  background: #F1F5F2; color: #2E5B4F; border: 1px solid #DCE8E2;
+  background: #EFF4FB; color: #3056D3; border: 1px solid #DCE4F5;
   border-radius: 6px; padding: 2px 8px; font-size: 12.5px;
 }
-.time-txt { font-size: 13px; color: #5B5548; font-variant-numeric: tabular-nums; }
+.time-txt { font-size: 13px; color: #4E5A73; font-variant-numeric: tabular-nums; }
+.next-m { font-size: 12px; color: #B77A12; margin-top: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.maint-tip {
+  background: #FFF9EC; border: 1px solid #F5E4C3; border-radius: 8px;
+  padding: 10px 14px; font-size: 13px; color: #5A6377; line-height: 1.9;
+}
+.maint-tip p { margin: 0; }
+.maint-tip b { color: #2442A8; }
 .pager { display: flex; justify-content: flex-end; margin-top: 16px; }
 </style>

@@ -32,7 +32,7 @@
     <view class="big {{credit.credit_score < 60 ? 'low' : ''}}">{{credit.credit_score}}</view>
     <view class="muted">满 100 分制 · 低于 60 分不可预约（C-07）</view>
     <view class="tags">
-      <text class="tag {{credit.no_show_count >= 2 ? 'err' : 'ok'}}">爽约 {{credit.no_show_count}}/2 次</text>
+      <text class="tag {{credit.no_show_count >= 2 ? 'err' : 'ok'}}">爽约 {{credit.no_show_count}} 次{{credit.no_show_count >= 2 ? '，已达停权线' : ''}}</text>
       <text class="tag {{suspended ? 'err' : 'ok'}}" wx:if="{{suspended}}">停权中，剩 {{suspendLeft}}</text>
       <text class="tag ok" wx:else>可正常预约</text>
     </view>
@@ -48,14 +48,14 @@
 
   <view class="card">
     <view class="title">信用流水</view>
-    <view class="log" wx:for="{{credit.logs}}" wx:key="index">
+    <view class="log" wx:for="{{logs}}" wx:key="index">
       <view class="log-main">
         <text class="delta {{item.delta >= 0 ? 'up' : 'down'}}">{{item.delta >= 0 ? '+' : ''}}{{item.delta}}</text>
         <text class="muted">{{item.reason}}</text>
       </view>
-      <view class="muted">{{item.created_at}}</view>
+      <view class="muted">{{item.timeText}}</view>
     </view>
-    <view class="empty" wx:if="{{!credit.logs.length}}">暂无流水</view>
+    <view class="empty" wx:if="{{!logs.length}}">暂无流水</view>
   </view>
 
   <view class="foot-space"></view>

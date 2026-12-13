@@ -11,6 +11,18 @@
 .link-chip.ghost { background: #F5F0E8; color: #A05A2C; }
 
 .ai-head { display: flex; justify-content: space-between; align-items: center; }
+.ai-brand { display: flex; align-items: center; gap: 14rpx; }
+.ai-dot {
+  font-size: 20rpx; font-weight: 700; letter-spacing: 1rpx;
+  color: #FFF8F0; background: linear-gradient(145deg, #C08A2E, #A05A2C);
+  padding: 6rpx 12rpx; border-radius: 10rpx; line-height: 1.2;
+}
+.ai-hint { display: flex; align-items: center; gap: 8rpx; }
+.ai-caret {
+  font-size: 34rpx; color: #9A8F80; line-height: 1;
+  transform: rotate(0deg); transition: transform .2s;
+}
+.ai-caret.up { transform: rotate(90deg); }
 .ai-body { margin-top: 20rpx; }
 .ai-input {
   background: #F5F0E8; border-radius: 16rpx; padding: 20rpx 24rpx;
@@ -54,4 +66,6 @@
 .v-loc { margin-top: 8rpx; }
 .v-tags { margin-top: 14rpx; }
 
-.foot-space { height: 40rpx; }
+/* tabBar 是 fixed 定位、不占文档流，页面必须自己留出等高的尾部空白，
+   否则最后一张场地卡会被盖住；env() 额外避开 iPhone 底部安全区。 */
+.foot-space { height: calc(160rpx + env(safe-area-inset-bottom)); }

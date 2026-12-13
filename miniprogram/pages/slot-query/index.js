@@ -51,7 +51,7 @@ Page({
   async doLogin() {
     try {
       const r = await api.post('/api/auth/login', {
-        student_no: '2024030202034',
+        student_no: '2024000000022',
         password: 'demo123',
       });
       getApp().setLogin(r.token, r.user);

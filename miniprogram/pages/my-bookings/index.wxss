@@ -1,3 +1,6 @@
+/* tabBar 为 fixed 定位不占文档流，尾部需留出等高空白，避免最后一张预约卡被遮住 */
+.foot-space { height: calc(160rpx + env(safe-area-inset-bottom)); }
+
 .filters { display: flex; flex-wrap: wrap; gap: 12rpx; margin: 20rpx 24rpx 0; }
 .ft { font-size: 24rpx; padding: 8rpx 24rpx; border-radius: 28rpx; background: #FFFFFF; color: #6B5E4E; }
 .ft.on { background: #26221C; color: #FAF7F2; }

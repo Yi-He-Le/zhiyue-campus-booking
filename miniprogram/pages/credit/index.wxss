@@ -35,4 +35,5 @@
 .q-num { font-size: 38rpx; font-weight: 700; color: #26221C; line-height: 1.1; }
 .q-lbl { font-size: 24rpx; color: #9A8F80; margin-top: 6rpx; }
 
-.foot-space { height: 40rpx; }
+/* tabBar 为 fixed 定位不占文档流，尾部需留出等高空白，避免最后一块内容被遮住 */
+.foot-space { height: calc(160rpx + env(safe-area-inset-bottom)); }

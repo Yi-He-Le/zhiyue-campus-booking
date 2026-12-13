@@ -1,5 +1,41 @@
 const api = require('../../utils/request');
 
+const pad = (n) => String(n).padStart(2, '0');
+
+/**
+ * 后端给的是 'YYYY-MM-DD HH:mm:ss'。iOS 端对 '-' 分隔的日期串解析不稳，
+ * 统一换成 'YYYY/MM/DD HH:mm:ss' 再交给 Date（两段式替换，避免出现 '...T09:00:00'）。
+ */
+const toDate = (v) => {
+  if (!v) return null;
+  const s = String(v).replace('T', ' ').replace(/\.\d+Z?$/, '').replace(/-/g, '/').trim();
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/**
+ * 预约时段文案：同一天省略结束侧日期（12-15 09:00 – 10:00），跨天两侧都带日期；
+ * 当天/次日用「今天 / 明天」代替日期，读起来更自然。
+ * 后端返回 'YYYY-MM-DD HH:mm:ss'，直接展示会重复日期且带秒，卡片一行放不下。
+ */
+function timeText(start, end) {
+  const a = toDate(start);
+  const b = toDate(end);
+  if (!a || !b) return '';
+  const now = new Date();
+  const dayDiff = Math.round(
+    (new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000
+  );
+  const same = a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const dayName = dayDiff === 0 ? '今天' : dayDiff === 1 ? '明天' : dayDiff === 2 ? '后天' : '';
+  const datePart = dayName ? `${dayName} ` : `${pad(a.getMonth() + 1)}-${pad(a.getDate())} `;
+  const left = `${datePart}${pad(a.getHours())}:${pad(a.getMinutes())}`;
+  const right = same
+    ? `${pad(b.getHours())}:${pad(b.getMinutes())}`
+    : `${pad(b.getMonth() + 1)}-${pad(b.getDate())} ${pad(b.getHours())}:${pad(b.getMinutes())}`;
+  return `${left} – ${right}`;
+}
+
 const STATUS_LABEL = {
   PENDING: '待审批', CONFIRMED: '已确认', CHECKED_IN: '使用中',
   COMPLETED: '已完成', CANCELLED: '已取消', REJECTED: '已驳回', NO_SHOW: '爽约',
@@ -37,9 +73,10 @@ Page({
           ...b,
           statusLabel: STATUS_LABEL[b.status],
           statusClass: STATUS_CLASS[b.status],
+          timeText: timeText(b.start_at, b.end_at),
           // 已确认且未开场 → 可取消；已签到 → 可提前结束
-          canCancel: ['CONFIRMED', 'PENDING'].includes(b.status) && new Date(b.start_at.replace(' ', 'T')).getTime() > now,
-          canCheckout: b.status === 'CHECKED_IN' && new Date(b.end_at.replace(' ', 'T')).getTime() > now,
+          canCancel: ['CONFIRMED', 'PENDING'].includes(b.status) && (toDate(b.start_at) || 0) > now,
+          canCheckout: b.status === 'CHECKED_IN' && (toDate(b.end_at) || 0) > now,
           canAppeal: b.status === 'NO_SHOW',
           // 签到照片：使用中可补传/重传；已存档的展示缩略图（对象存储 URL，点击看大图）
           canUploadPhoto: b.status === 'CHECKED_IN',

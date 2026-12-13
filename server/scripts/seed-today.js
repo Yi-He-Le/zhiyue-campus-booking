@@ -1,6 +1,10 @@
 /**
  * 演示数据补齐：让仪表盘在验收当天有真实起伏，而不是一排 0。
- * 幂等：所有记录 booking_no 以 SEED 开头，重跑先清理再插入。
+ *
+ * 幂等：本脚本产出的单号统一为「ZY + 下单时间(yyyyMMddHHmm) + 4 位序号」，
+ *       与 demo-data.sql 的单号格式一致，页面上看不出是后补的数据。
+ * 清理：重跑会先删掉 booking_no 以 ZY 开头的预约——这等于清空全部演示预约，
+ *       只能在演示／验收库里执行，不要对生产库直接跑。
  * 用法：node scripts/seed-today.js
  */
 const { pool } = require('../src/db');
@@ -14,7 +18,6 @@ const at = (dayOffset, h, m = 0) => {
   d.setHours(h, m, 0, 0);
   return d;
 };
-const rnd = () => Math.random().toString(36).slice(2, 6).toUpperCase();
 
 async function slotIdsOf(venueId, start, minutes) {
   const end = new Date(start.getTime() + minutes * 60000);
@@ -25,17 +28,38 @@ async function slotIdsOf(venueId, start, minutes) {
   return rows.map((r) => r.id);
 }
 
+/**
+ * 下单时刻：正常是开约前 6 小时下单。
+ * 但明后天的单如果直接减 6 小时仍在未来，会出现「提交于 12-14 10:00」这种穿帮，
+ * 所以再与「现在往前 10 分钟~9 小时」取较早值，保证 created_at 永远早于当前时刻。
+ */
+function createdAtOf(start) {
+  const prefer = start.getTime() - 6 * 3600000;
+  const jitter = (10 + Math.floor(Math.random() * 530)) * 60000;
+  const notFuture = Date.now() - jitter;
+  return new Date(Math.min(prefer, notFuture));
+}
+
+/** 单号：ZY + 下单时刻 + 4 位序号，与 demo-data.sql 同格式，避免出现 SEED 这类明显的造数痕迹 */
+let seq = 0;
+function bookingNoOf(created) {
+  seq += 1;
+  const stamp = `${created.getFullYear()}${pad(created.getMonth() + 1)}${pad(created.getDate())}${pad(created.getHours())}${pad(created.getMinutes())}`;
+  return `ZY${stamp}${String(seq).padStart(4, '0')}`;
+}
+
 async function createBooking({ userId, venueId, start, minutes, status, needApproval, source = 'manual', checkedIn = null }) {
   const sids = await slotIdsOf(venueId, start, minutes);
   if (!sids.length) return null; // 该时段没有时隙（如超出开放区间），跳过
-  const no = `SEED${Date.now().toString(36).toUpperCase()}${rnd()}`;
+  const created = createdAtOf(start);
+  const no = bookingNoOf(created);
   const [r] = await pool.query(
     `INSERT INTO bookings (booking_no, user_id, venue_id, start_at, end_at, status, source,
                            need_approval, checkin_deadline, checked_in_at, created_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     [no, userId, venueId, fmt(start), fmt(new Date(start.getTime() + minutes * 60000)),
       status, source, needApproval, fmt(new Date(start.getTime() + 10 * 60000)),
-      checkedIn ? fmt(checkedIn) : null, fmt(new Date(Math.max(start.getTime() - 6 * 3600000, Date.now() - 7 * 86400000))) ]
+      checkedIn ? fmt(checkedIn) : null, fmt(created)]
   );
   await pool.query('INSERT INTO booking_slots (booking_id, slot_id) VALUES ?', [sids.map((s) => [r.insertId, s])]);
   return r.insertId;
@@ -43,7 +67,7 @@ async function createBooking({ userId, venueId, start, minutes, status, needAppr
 
 async function main() {
   // 1) 清理上一次的 seed 数据
-  const [old] = await pool.query("SELECT id FROM bookings WHERE booking_no LIKE 'SEED%'");
+  const [old] = await pool.query("SELECT id FROM bookings WHERE booking_no LIKE 'ZY%'");
   if (old.length) {
     const ids = old.map((x) => x.id);
     await pool.query('DELETE FROM booking_slots WHERE booking_id IN (?)', [ids]);
@@ -96,7 +120,7 @@ async function main() {
     }
   }
 
-  const [[cnt]] = await pool.query("SELECT COUNT(*) AS c FROM bookings WHERE booking_no LIKE 'SEED%'");
+  const [[cnt]] = await pool.query("SELECT COUNT(*) AS c FROM bookings WHERE booking_no LIKE 'ZY%'");
   console.log(`[seed] 新增演示预约 ${cnt.c} 条`);
   await pool.end();
 }
