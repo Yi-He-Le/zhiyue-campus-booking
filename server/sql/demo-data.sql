@@ -26,21 +26,34 @@ DELETE FROM venue_maintenance;
 DELETE FROM venues;
 
 -- ------------------------------------------------------------
--- 1. 场地（2 个，少于 3 个）
+-- 1. 场地（7 个，覆盖四种类型 + 需审批/即约两种下单路径）
 -- ------------------------------------------------------------
-INSERT INTO venues (id, code, name, type, location, capacity, need_approval, status, open_from, open_to) VALUES
-(1, 'SEM-101', '明理楼 101 研讨室',  'seminar_room', '明理楼 1 层', 8, 0, 'open', '08:00:00', '22:00:00'),
-(2, 'STU-201', '图书馆二楼自习区',   'study_seat',   '图书馆 2 层', 1, 0, 'open', '07:00:00', '23:00:00'),
-(3, 'CRT-A',   '东区篮球场 A',       'sport_court',  '东区运动场',  10, 0, 'open', '06:30:00', '21:30:00');
+INSERT INTO venues (id, code, name, type, location, capacity, need_approval, status, open_from, open_to, image_url) VALUES
+(1, 'SEM-101', '明理楼 101 研讨室',  'seminar_room', '明理楼 1 层', 8, 0, 'open', '08:00:00', '22:00:00', 'http://116.62.46.241/uploads/venue-image/20261213/venue-sem101.jpg'),
+(2, 'STU-201', '图书馆二楼自习区',   'study_seat',   '图书馆 2 层', 1, 0, 'open', '07:00:00', '23:00:00', 'http://116.62.46.241/uploads/venue-image/20261213/venue-stu201.jpg'),
+(3, 'CRT-A',   '东区篮球场 A',       'sport_court',  '东区运动场',  10, 0, 'open', '06:30:00', '21:30:00', 'http://116.62.46.241/uploads/venue-image/20261213/venue-crt-a.jpg'),
+(4, 'SEM-302', '明理楼 302 研讨室',  'seminar_room', '明理楼 3 层', 12, 1, 'open', '08:00:00', '21:30:00', 'http://116.62.46.241/uploads/venue-image/20261214/venue-sem302.jpg'),
+(5, 'STU-301', '图书馆三楼静音自习区', 'study_seat', '图书馆 3 层', 1, 0, 'open', '07:00:00', '23:00:00', 'http://116.62.46.241/uploads/venue-image/20261214/venue-stu301.jpg'),
+(6, 'CRT-B',   '西区网球场 B',       'sport_court',  '西区运动场',   4, 0, 'open', '06:30:00', '21:00:00', 'http://116.62.46.241/uploads/venue-image/20261214/venue-crt-b.jpg'),
+(7, 'PIA-102', '艺术楼琴房 P-102',   'piano_room',   '艺术楼 1 层',  2, 1, 'open', '09:00:00', '21:00:00', 'http://116.62.46.241/uploads/venue-image/20261214/venue-pia102.jpg');
 
 -- ------------------------------------------------------------
--- 2. 时段规则（5 条 = 3 条开放时段规则 + 2 条维护窗口）
---    开放时段规则即上表三行的 open_from/open_to：08:00-22:00 / 07:00-23:00 / 06:30-21:30
---    维护窗口 2 条：1 条已结束（历史）、1 条未来（演示"维护窗口内不可约"）
+-- 2. 维护窗口（3 条历史/当前 + 3 条未来，覆盖新旧场地）
+--    开放时段规则即各场地的 open_from/open_to，无需另建表
 -- ------------------------------------------------------------
 INSERT INTO venue_maintenance (venue_id, start_at, end_at, reason) VALUES
 (1, DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY) + INTERVAL 2 HOUR, '投影仪检修'),
 (1, DATE_ADD(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 1 DAY) + INTERVAL 3 HOUR, '期末消毒通风');
+
+INSERT INTO venue_maintenance (venue_id, start_at, end_at, reason)
+SELECT id, DATE_ADD(NOW(), INTERVAL 1 DAY), DATE_ADD(NOW(), INTERVAL 1 DAY) + INTERVAL 2 HOUR, '球网与灯光检修'
+  FROM venues WHERE code = 'CRT-B';
+INSERT INTO venue_maintenance (venue_id, start_at, end_at, reason)
+SELECT id, DATE_ADD(NOW(), INTERVAL 2 DAY), DATE_ADD(NOW(), INTERVAL 2 DAY) + INTERVAL 3 HOUR, '钢琴调律与踏瓣检修'
+  FROM venues WHERE code = 'PIA-102';
+INSERT INTO venue_maintenance (venue_id, start_at, end_at, reason)
+SELECT id, DATE_ADD(NOW(), INTERVAL 3 DAY), DATE_ADD(NOW(), INTERVAL 3 DAY) + INTERVAL 2 HOUR, '楼层消毒通风'
+  FROM venues WHERE code = 'STU-301';
 
 -- ------------------------------------------------------------
 -- 3. 历史预约（10 条，全部在过去 10 天）

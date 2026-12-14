@@ -1,6 +1,21 @@
 /* tabBar 为 fixed 定位不占文档流，尾部需留出等高空白，避免最后一张预约卡被遮住 */
 .foot-space { height: calc(160rpx + env(safe-area-inset-bottom)); }
 
+/* 到店签到入口条 */
+.sign-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 20rpx;
+  margin: 24rpx 24rpx 0; padding: 22rpx 26rpx;
+  background: linear-gradient(135deg, #2E5B4F 0%, #22453C 100%);
+  border-radius: 20rpx; color: #FAF7F2;
+}
+.sign-title { font-size: 30rpx; font-weight: 600; }
+.sign-sub { font-size: 22rpx; color: rgba(250, 247, 242, .72); margin-top: 6rpx; }
+.sign-btn {
+  flex: 0 0 auto; font-size: 25rpx; padding: 12rpx 26rpx; border-radius: 32rpx;
+  background: rgba(250, 247, 242, .16); color: #FAF7F2;
+}
+.sign-btn.hot { background: #3E8E6E; font-weight: 600; }
+
 .filters { display: flex; flex-wrap: wrap; gap: 12rpx; margin: 20rpx 24rpx 0; }
 .ft { font-size: 24rpx; padding: 8rpx 24rpx; border-radius: 28rpx; background: #FFFFFF; color: #6B5E4E; }
 .ft.on { background: #26221C; color: #FAF7F2; }

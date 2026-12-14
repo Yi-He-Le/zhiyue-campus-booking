@@ -1,4 +1,15 @@
 <view class="page">
+  <!-- 到店签到入口：签到页不在 tabBar 里，原先没有任何入口，等于功能进不去 -->
+  <view class="sign-bar" bindtap="goCheckin">
+    <view class="sign-left">
+      <view class="sign-title">到店签到</view>
+      <view class="sign-sub">扫码或输入签到码 · 开场后 10 分钟内有效</view>
+    </view>
+    <view class="sign-btn {{todaySignable ? 'hot' : ''}}">
+      {{todaySignable ? '去签到 ' + todaySignable : '去签到'}}
+    </view>
+  </view>
+
   <view class="filters">
     <view class="ft {{filter === item.value ? 'on' : ''}}" wx:for="{{filters}}" wx:key="value"
           data-value="{{item.value}}" bindtap="onFilter">{{item.label}}</view>
@@ -19,7 +30,8 @@
     <image wx:if="{{item.photoUrl}}" class="photo" src="{{item.photoUrl}}" mode="aspectFill"
            data-url="{{item.photoUrl}}" bindtap="previewPhoto" />
 
-    <view class="ops" wx:if="{{item.canCancel || item.canCheckout || item.canAppeal || item.canUploadPhoto}}">
+    <view class="ops" wx:if="{{item.canCancel || item.canCheckout || item.canAppeal || item.canUploadPhoto || item.canCheckin}}">
+      <view class="op main" wx:if="{{item.canCheckin}}" bindtap="goCheckin">扫码签到</view>
       <view class="op ghost" wx:if="{{item.canCancel}}" data-id="{{item.id}}" bindtap="doCancel">取消预约</view>
       <view class="op main" wx:if="{{item.canCheckout}}" data-id="{{item.id}}" bindtap="doCheckout">提前结束</view>
       <view class="op ghost" wx:if="{{item.canUploadPhoto}}" data-id="{{item.id}}" bindtap="uploadPhoto">{{item.photoUrl ? '重传现场照片' : '上传现场照片'}}</view>

@@ -57,10 +57,17 @@ Page({
       { value: 'NO_SHOW', label: '爽约' },
     ],
     bookings: [],
+    todaySignable: 0, // 今日可签到单数（已确认且未过签到截止）
   },
 
   onShow() {
     this.load();
+  },
+
+  /** 今天 0 点字符串，用于判断"今天的单"。 */
+  todayStr() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   },
 
   async load() {
@@ -68,24 +75,39 @@ Page({
       const q = this.data.filter ? `?status=${this.data.filter}` : '';
       const rows = await api.get(`/api/bookings/mine${q}`);
       const now = Date.now();
-      this.setData({
-        bookings: rows.map((b) => ({
+      const today = this.todayStr();
+      const list = rows.map((b) => {
+        const start = toDate(b.start_at);
+        const deadline = toDate(b.checkin_deadline);
+        return {
           ...b,
           statusLabel: STATUS_LABEL[b.status],
           statusClass: STATUS_CLASS[b.status],
           timeText: timeText(b.start_at, b.end_at),
           // 已确认且未开场 → 可取消；已签到 → 可提前结束
-          canCancel: ['CONFIRMED', 'PENDING'].includes(b.status) && (toDate(b.start_at) || 0) > now,
+          canCancel: ['CONFIRMED', 'PENDING'].includes(b.status) && (start || 0) > now,
           canCheckout: b.status === 'CHECKED_IN' && (toDate(b.end_at) || 0) > now,
           canAppeal: b.status === 'NO_SHOW',
+          // 今天的已确认单且还没过签到截止 → 可去签到（签到页自己再判时间窗）
+          canCheckin: b.status === 'CONFIRMED' && String(b.start_at).slice(0, 10) === today
+            && !!deadline && now <= deadline.getTime(),
           // 签到照片：使用中可补传/重传；已存档的展示缩略图（对象存储 URL，点击看大图）
           canUploadPhoto: b.status === 'CHECKED_IN',
           photoUrl: b.checkin_photo_url || '',
-        })),
+        };
+      });
+      this.setData({
+        bookings: list,
+        todaySignable: list.filter((b) => b.canCheckin).length,
       });
     } catch (e) {
       wx.showToast({ title: e.message || '加载失败', icon: 'none' });
     }
+  },
+
+  /** 跳签到页（扫码 / 手输签到码都在那一页）。 */
+  goCheckin() {
+    wx.navigateTo({ url: '/pages/check-in/index' });
   },
 
   /** 上传/补传签到照片（对象存储，库中只留 URL）。 */

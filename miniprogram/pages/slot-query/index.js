@@ -93,8 +93,15 @@ Page({
     }
   },
 
+  /**
+   * 日期条是 view + bindtap 的胶囊，不是 picker：
+   * 原实现读 e.detail.value（picker 才有），点击时是 undefined → dateIndex 变 NaN，
+   * 选中态永远不亮、进 booking 页时 date=undefined，看起来就是"点了没反应"。
+   */
   onDateChange(e) {
-    this.setData({ dateIndex: Number(e.detail.value) });
+    const idx = Number(e.currentTarget.dataset.index);
+    if (Number.isNaN(idx) || idx === this.data.dateIndex) return;
+    this.setData({ dateIndex: idx });
   },
 
   onTypeFilter(e) {
@@ -104,9 +111,10 @@ Page({
   /** 选择场地 → 进入时段明细页（booking 页承载选段+下单）。 */
   goBooking(e) {
     const v = this.data.venues[e.currentTarget.dataset.index];
-    const date = this.data.dates[this.data.dateIndex].value;
+    const d = this.data.dates[this.data.dateIndex] || this.data.dates[0];
+    if (!v || !d) return;
     wx.navigateTo({
-      url: `/pages/booking/index?venueId=${v.id}&venueName=${encodeURIComponent(v.name)}&date=${date}&capacity=${v.capacity}&approval=${v.need_approval}`,
+      url: `/pages/booking/index?venueId=${v.id}&venueName=${encodeURIComponent(v.name)}&date=${d.value}&capacity=${v.capacity}&approval=${v.need_approval}`,
     });
   },
 

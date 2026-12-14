@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
+import qrcode from 'qrcode-generator';
 import api from '../api';
 
 const venues = ref([]);
@@ -141,8 +142,46 @@ async function createVenue() {
   creating.value = false;
 }
 
-async function uploadImage({ file, row }) {
-  const fd = new FormData();
+/** ---------- 签到码：场地 + 日期 + 密钥日盐哈希，隔日自动失效 ---------- */
+const showQr = ref(false);
+const qrVenue = ref(null);
+const qrCode = ref('');
+const qrDate = ref('');
+const qrSvg = ref('');
+const qrLoading = ref(false);
+
+async function openCheckinCode(row) {
+  qrVenue.value = row;
+  qrCode.value = '';
+  qrSvg.value = '';
+  showQr.value = true;
+  qrLoading.value = true;
+  try {
+    const d = await api.get(`/venues/${row.id}/checkin-code`);
+    qrCode.value = d.code;
+    qrDate.value = d.date;
+    // 学生端 wx.scanCode 读到的是二维码里的文本，这里就让二维码内容 = 签到码本身
+    const qr = qrcode(0, 'M');
+    qr.addData(d.code);
+    qr.make();
+    qrSvg.value = qr.createSvgTag({ cellSize: 5, margin: 6, scalable: true });
+  } catch (e) {
+    ElMessage.error(e.message || '签到码获取失败');
+    showQr.value = false;
+  }
+  qrLoading.value = false;
+}
+
+async function copyCode() {
+  try {
+    await navigator.clipboard.writeText(qrCode.value);
+    ElMessage.success('签到码已复制');
+  } catch (e) {
+    ElMessage.warning('当前浏览器不允许自动复制，请手动选中');
+  }
+}
+
+async function uploadImage({ file, row }) {  const fd = new FormData();
   fd.append('image', file);
   fd.append('venue_id', row.id);
   const hide = ElMessage({ message: '正在上传…', duration: 0 });
@@ -235,10 +274,11 @@ async function uploadImage({ file, row }) {
           </div>
         </template>
       </el-table-column>
-      <el-table-column v-if="isAdmin" label="操作" width="230" fixed="right">
+      <el-table-column v-if="isAdmin" label="操作" width="318" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="toggleStatus(row)">{{ row.status === 'open' ? '关闭' : '开放' }}</el-button>
           <el-button size="small" @click="openMaintenance(row)">维护</el-button>
+          <el-button size="small" type="success" plain @click="openCheckinCode(row)">签到码</el-button>
           <el-upload :show-file-list="false" accept="image/jpeg,image/png,image/webp"
                      :http-request="(opt) => uploadImage({ file: opt.file, row })" style="display:inline-block">
             <el-button size="small" type="primary" plain>{{ row.image_url ? '换图' : '上传图' }}</el-button>
@@ -300,6 +340,20 @@ async function uploadImage({ file, row }) {
       <el-button type="primary" :loading="maintSaving" @click="submitMaintenance">确认登记</el-button>
     </template>
   </el-dialog>
+
+  <!-- 签到码：管理员在场地现场张贴，学生用小程序「到店签到 → 扫码」核销 -->
+  <el-dialog v-model="showQr" :title="`「${qrVenue?.name || ''}」今日签到码`" width="460" align-center>
+    <div class="qr-wrap" v-loading="qrLoading">
+      <div class="qr-box" v-html="qrSvg"></div>
+      <div class="qr-code-text">{{ qrCode }}</div>
+      <div class="qr-meta">{{ qrVenue?.code }} · {{ qrDate }} · 隔日自动失效</div>
+      <p class="qr-tip">
+        学生进入小程序「我的预约 → 到店签到 → 扫码签到」扫这张码即可核销；
+        现场扫不了时，可在同一页手动输入上面的签到码。
+      </p>
+      <el-button size="small" @click="copyCode">复制签到码</el-button>
+    </div>
+  </el-dialog>
 </template>
 
 <style scoped>
@@ -326,4 +380,22 @@ async function uploadImage({ file, row }) {
 .maint-tip p { margin: 0; }
 .maint-tip b { color: #2442A8; }
 .pager { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+/* 签到码弹窗 */
+.qr-wrap { text-align: center; padding: 4px 0 2px; }
+.qr-box {
+  width: 208px; height: 208px; margin: 0 auto 14px;
+  border: 1px solid #E4E9F2; border-radius: 10px; padding: 8px; background: #FFF;
+}
+.qr-box :deep(svg) { width: 100%; height: 100%; display: block; }
+.qr-code-text {
+  font-size: 22px; font-weight: 800; letter-spacing: 3px; color: #1B2130;
+  font-variant-numeric: tabular-nums;
+}
+.qr-meta { font-size: 12.5px; color: #8B93A5; margin-top: 6px; }
+.qr-tip {
+  font-size: 12.5px; color: #5A6377; line-height: 1.8; text-align: left;
+  background: #F5F8FE; border: 1px solid #E1E9F8; border-radius: 8px;
+  padding: 10px 12px; margin: 14px 0 12px;
+}
 </style>
