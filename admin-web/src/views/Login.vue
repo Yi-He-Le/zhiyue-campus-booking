@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import api from '../api';
+import { setToken } from '../auth';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -26,7 +27,7 @@ async function login() {
   loading.value = true;
   try {
     const r = await api.post('/auth/login', { student_no: no.value, password: pwd.value });
-    localStorage.setItem('zhiyue_token', r.token);
+    setToken(r.token);
     ElMessage.success(`欢迎回来，${r.user.name}`);
     router.push(r.user.role === 'student' ? '/my' : '/dashboard');
   } catch (e) {

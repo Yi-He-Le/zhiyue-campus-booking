@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
+import { getToken } from './auth';
 
 const routes = [
   { path: '/login', component: () => import('./views/Login.vue') },
@@ -22,4 +23,18 @@ const routes = [
   },
 ];
 
-export default createRouter({ history: createWebHashHistory(), routes });
+const router = createRouter({ history: createWebHashHistory(), routes });
+
+/**
+ * 全局登录拦截。
+ * 原先没有守卫：直接访问 "/" 会先把 Layout（后台框架）挂载出来，
+ * 再等 /auth/me 返回 1002 才被"踢"走，所以会先闪一下后台页面再跳转。
+ * 现在进入任何非登录页之前先查 token，未登录一律落在登录页。
+ */
+router.beforeEach((to) => {
+  const token = getToken();
+  if (!token && to.path !== '/login') return { path: '/login', replace: true };
+  return true;
+});
+
+export default router;

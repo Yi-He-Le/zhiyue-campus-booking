@@ -2,12 +2,13 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import api from '../api';
+import { getToken, clearToken } from '../auth';
 import { badge, refreshBadge } from '../store';
 
 const route = useRoute();
 const router = useRouter();
 const me = ref(null);
-const isLogged = computed(() => !!localStorage.getItem('zhiyue_token'));
+const isLogged = computed(() => !!getToken());
 
 const ROLE_LABEL = { student: '学生', venue_admin: '场地管理员', college_admin: '学院管理员' };
 
@@ -83,7 +84,7 @@ watch(() => route.path, () => {
 });
 
 function doLogout() {
-  localStorage.removeItem('zhiyue_token');
+  clearToken();
   router.push('/login');
 }
 </script>
