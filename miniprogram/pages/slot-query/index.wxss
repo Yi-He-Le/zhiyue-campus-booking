@@ -43,33 +43,58 @@
   flex: 1; background: #FFFFFF; border-radius: 16rpx; padding: 16rpx 0;
   text-align: center; color: #6B5E4E; transition: transform .15s, background .15s;
 }
-.date-it.on { background: #26221C; color: #FAF7F2; transform: translateY(-4rpx) scale(1.04); box-shadow: 0 8rpx 20rpx rgba(38, 34, 28, .18); }
+/* 选中态用品牌棕的浅底 + 内描边，不再整块黑底（黑块视觉过重，和奶油色页面打架） */
+.date-it.on {
+  background: #FBEFE1; color: #A05A2C;
+  box-shadow: inset 0 0 0 2rpx #A05A2C;
+  transform: translateY(-2rpx);
+}
 .date-it.on .d1 { font-weight: 700; }
-.date-it.on .d2 { color: #C9BEB0; }
+.date-it.on .d2 { color: #B87A4B; }
 .d1 { font-size: 26rpx; }
 .d2 { font-size: 22rpx; }
 
 /* 当前查看日期条：换日期后这里标题和汇总量都会变，避免"点了没反应" */
 .day-banner {
   margin: 18rpx 24rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx;
-  background: #F3EEE4; border-left: 6rpx solid #A05A2C; transition: background .25s;
+  background: #FFFFFF; border-left: 6rpx solid #A05A2C;
+  box-shadow: 0 4rpx 14rpx rgba(90, 70, 50, .06);
+  transition: background .25s;
 }
-.day-banner.flash { background: #FFF1DC; }
+.day-banner.flash { background: #FBEFE1; }
 .db-main { display: flex; align-items: center; gap: 10rpx; }
 .db-ico { font-size: 26rpx; }
-.db-title { font-size: 30rpx; font-weight: 700; color: #26221C; }
+.db-title { font-size: 30rpx; font-weight: 700; color: #3B322A; }
 .db-switch {
-  font-size: 20rpx; color: #FFF8F0; background: #2E5B4F;
+  font-size: 20rpx; color: #A05A2C; background: #FBEFE1;
   padding: 4rpx 12rpx; border-radius: 999rpx; margin-left: 4rpx;
 }
 .db-sub { font-size: 24rpx; color: #7A6E5E; margin-top: 6rpx; }
+
+/* 切换日期的刷新反馈：一条来回滑动的细进度条 + 列表半透明过渡 */
+.refresh-bar {
+  height: 4rpx; margin: 14rpx 24rpx 0; border-radius: 999rpx;
+  background: #EFE7DA; overflow: hidden;
+}
+.refresh-bar::after {
+  content: ''; display: block; height: 100%; width: 36%;
+  border-radius: 999rpx; background: #A05A2C;
+  animation: bar-slide .85s ease-in-out infinite;
+}
+@keyframes bar-slide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
+}
+.list { transition: opacity .18s ease; }
+.list.refreshing { opacity: .35; }
 
 .filters { display: flex; margin: 20rpx 24rpx 0; gap: 12rpx; flex-wrap: wrap; }
 .ft {
   font-size: 24rpx; padding: 8rpx 24rpx; border-radius: 28rpx;
   background: #FFFFFF; color: #6B5E4E;
 }
-.ft.on { background: #26221C; color: #FAF7F2; }
+/* 与日期胶囊统一：选中的筛选项也用浅棕底描边，不再整块黑底 */
+.ft.on { background: #FBEFE1; color: #A05A2C; box-shadow: inset 0 0 0 2rpx #A05A2C; font-weight: 600; }
 
 /* 场地卡片：左图右信息，贴近常规生活类 App 的列表样式 */
 .venue { display: flex; align-items: stretch; padding: 18rpx; }

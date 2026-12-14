@@ -104,6 +104,9 @@ Page({
   async loadVenues() {
     const d = this.data.dates[this.data.dateIndex] || this.data.dates[0];
     if (!d) return;
+    // 接口通常几十毫秒就回来，刷新条会一闪而过；这里兜住最短 260ms，
+    // 让「换了日期 → 列表确实重查了一次」这件事看得见。
+    const startedAt = Date.now();
     this.setData({ loading: true });
     try {
       const q = [];
@@ -140,6 +143,8 @@ Page({
     } catch (e) {
       wx.showToast({ title: e.message || '加载失败', icon: 'none' });
     } finally {
+      const rest = 260 - (Date.now() - startedAt);
+      if (rest > 0) await new Promise((r) => setTimeout(r, rest));
       this.setData({ loading: false });
     }
   },
@@ -148,23 +153,16 @@ Page({
    * 日期条是 view + bindtap 的胶囊，不是 picker：
    * 原实现读 e.detail.value（picker 才有），点击时是 undefined → dateIndex 变 NaN，
    * 选中态永远不亮、进 booking 页时 date=undefined，看起来就是"点了没反应"。
-   * 现在：选中态 + 轻震动 + 顶部「已切换到 X」提示 + 列表按当日可用量真实刷新。
+   * 现在：选中态 + 刷新进度条（列表淡出→淡入）+ 当日可用量真实刷新，不用震动也不用弹窗。
    */
   onDateChange(e) {
     const idx = Number(e.currentTarget.dataset.index);
     if (Number.isNaN(idx)) return;
     const d = this.data.dates[idx];
     if (!d) return;
-    if (idx === this.data.dateIndex) {
-      wx.showToast({ title: `当前就是${d.label}`, icon: 'none' });
-      return;
-    }
+    if (idx === this.data.dateIndex) return;
     this.setData({ dateIndex: idx, switchedAt: d.label });
-    if (wx.vibrateShort) wx.vibrateShort({ type: 'light' });
-    wx.pageScrollTo({ scrollTop: 0, duration: 200 });
-    this.loadVenues().then(() => {
-      wx.showToast({ title: `已切换到${d.label} ${d.full}`, icon: 'none', duration: 1200 });
-    });
+    this.loadVenues();
     if (this._swTimer) clearTimeout(this._swTimer);
     this._swTimer = setTimeout(() => this.setData({ switchedAt: '' }), 1600);
   },
