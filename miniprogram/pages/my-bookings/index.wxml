@@ -1,9 +1,9 @@
 <view class="page">
-  <!-- 到店签到入口：签到页不在 tabBar 里，原先没有任何入口，等于功能进不去 -->
+  <!-- 场馆签到入口：签到页不在 tabBar 里，原先没有任何入口，等于功能进不去 -->
   <view class="sign-bar" bindtap="goCheckin">
     <view class="sign-left">
-      <view class="sign-title">到店签到</view>
-      <view class="sign-sub">扫码或输入签到码 · 开场后 10 分钟内有效</view>
+      <view class="sign-title">场馆签到</view>
+      <view class="sign-sub">扫场地二维码或输 8 位签到码 · 开场后 10 分钟内有效</view>
     </view>
     <view class="sign-btn {{todaySignable ? 'hot' : ''}}">
       {{todaySignable ? '去签到 ' + todaySignable : '去签到'}}

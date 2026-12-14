@@ -1,4 +1,5 @@
 const api = require('../../utils/request');
+const accounts = require('../../utils/accounts');
 
 const pad = (n) => String(n).padStart(2, '0');
 /** 统一用 '/' 分隔解析，避免 iOS 对 'YYYY-MM-DD HH:mm:ss' 解析不稳 */
@@ -21,11 +22,12 @@ Page({
     suspendLeft: '',
     user: null,
     counts: { done: 0, active: 0 },
+    accounts: [],
   },
 
   onShow() {
     const app = getApp();
-    this.setData({ user: app.globalData.user || null });
+    this.setData({ user: app.globalData.user || null, accounts: accounts.list() });
     this.load();
   },
 
@@ -60,6 +62,38 @@ Page({
 
   goBookings() {
     wx.switchTab({ url: '/pages/my-bookings/index' });
+  },
+
+  /** 切换演示账号：重新登录后重载当前页所有数据（信用分、流水、预约统计都会变）。 */
+  switchAccount(e) {
+    const no = e.currentTarget.dataset.no;
+    const a = accounts.ACCOUNTS.find((x) => x.student_no === no);
+    if (!a) return;
+    if (a.active) {
+      wx.showToast({ title: '当前已是该账号', icon: 'none' });
+      return;
+    }
+    wx.showModal({
+      title: `切换到${a.name}`,
+      content: `${a.role_label}\n${a.desc}`,
+      confirmText: '切换',
+      success: async (r) => {
+        if (!r.confirm) return;
+        wx.showLoading({ title: '登录中', mask: true });
+        try {
+          const res = await api.post('/api/auth/login', { student_no: a.student_no, password: a.password });
+          getApp().setLogin(res.token, res.user);
+          accounts.setCurrent(a.student_no);
+          wx.hideLoading();
+          this.setData({ user: res.user, accounts: accounts.list(), credit: null, logs: [] });
+          await this.load();
+          wx.showToast({ title: `已切换为${res.user.name}`, icon: 'success' });
+        } catch (err) {
+          wx.hideLoading();
+          wx.showModal({ title: '切换失败', content: err.message || '请稍后重试', showCancel: false });
+        }
+      },
+    });
   },
 
   goVenues() {

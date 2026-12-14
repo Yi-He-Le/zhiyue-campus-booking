@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "智约 · 找空档"
+  "navigationBarTitleText": "智约 · 找空档",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

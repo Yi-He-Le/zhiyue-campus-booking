@@ -12,6 +12,28 @@
     </view>
   </view>
 
+  <!-- 演示用账号切换：答辩时不用改代码就能换身份看不同数据 -->
+  <view class="card acct-card">
+    <view class="acct-head">
+      <view class="title">切换账号</view>
+      <view class="muted">演示环境 · 3 个内置学生账号</view>
+    </view>
+    <view class="acct {{item.active ? 'on' : ''}}" wx:for="{{accounts}}" wx:key="student_no"
+          data-no="{{item.student_no}}" bindtap="switchAccount">
+      <view class="acct-avatar">{{item.name[0]}}</view>
+      <view class="acct-info">
+        <view class="acct-name">
+          {{item.name}}
+          <text class="tag {{item.active ? 'ok' : ''}}">{{item.label}}</text>
+        </view>
+        <view class="muted acct-no">{{item.student_no}}</view>
+        <view class="muted acct-desc">{{item.desc}}</view>
+      </view>
+      <view class="acct-cur" wx:if="{{item.active}}">当前</view>
+      <view class="acct-go" wx:else>切换</view>
+    </view>
+  </view>
+
   <view class="quick-row">
     <view class="quick" bindtap="goBookings">
       <view class="q-num">{{counts.total}}</view>

@@ -147,17 +147,26 @@ const showQr = ref(false);
 const qrVenue = ref(null);
 const qrCode = ref('');
 const qrDate = ref('');
+const qrDayOffset = ref(0);   // 0=今天，1=明天（给明天的单提前贴码/演示用）
 const qrSvg = ref('');
 const qrLoading = ref(false);
 
-async function openCheckinCode(row) {
+/** 本地日期字符串（不能用 toISOString，那是 UTC，东八区早上会差一天）。 */
+function dayStr(offset = 0) {
+  const d = new Date(Date.now() + offset * 86400000);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+async function openCheckinCode(row, offset = 0) {
   qrVenue.value = row;
+  qrDayOffset.value = offset;
   qrCode.value = '';
   qrSvg.value = '';
   showQr.value = true;
   qrLoading.value = true;
   try {
-    const d = await api.get(`/venues/${row.id}/checkin-code`);
+    const d = await api.get(`/venues/${row.id}/checkin-code?date=${dayStr(offset)}`);
     qrCode.value = d.code;
     qrDate.value = d.date;
     // 学生端 wx.scanCode 读到的是二维码里的文本，这里就让二维码内容 = 签到码本身
@@ -170,6 +179,19 @@ async function openCheckinCode(row) {
     showQr.value = false;
   }
   qrLoading.value = false;
+}
+
+/** 下载二维码图片（SVG，可直接打印贴场地；答辩时也能当"现场码"投屏）。 */
+function downloadQr() {
+  const svg = qrSvg.value;
+  if (!svg) return;
+  const full = svg.startsWith('<?xml') ? svg : `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`;
+  const blob = new Blob([full], { type: 'image/svg+xml;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `签到码-${qrVenue.value?.code || 'venue'}-${qrDate.value}-${qrCode.value}.svg`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 async function copyCode() {
@@ -341,17 +363,27 @@ async function uploadImage({ file, row }) {  const fd = new FormData();
     </template>
   </el-dialog>
 
-  <!-- 签到码：管理员在场地现场张贴，学生用小程序「到店签到 → 扫码」核销 -->
-  <el-dialog v-model="showQr" :title="`「${qrVenue?.name || ''}」今日签到码`" width="460" align-center>
+  <!-- 签到码：管理员在场地现场张贴，学生用小程序「我的预约 → 场馆签到」核销 -->
+  <el-dialog v-model="showQr" :title="`「${qrVenue?.name || ''}」签到码`" width="480" align-center>
     <div class="qr-wrap" v-loading="qrLoading">
+      <div class="qr-days">
+        <el-button size="small" :type="qrDayOffset === 0 ? 'primary' : 'default'"
+                   @click="openCheckinCode(qrVenue, 0)">今天</el-button>
+        <el-button size="small" :type="qrDayOffset === 1 ? 'primary' : 'default'"
+                   @click="openCheckinCode(qrVenue, 1)">明天</el-button>
+      </div>
       <div class="qr-box" v-html="qrSvg"></div>
       <div class="qr-code-text">{{ qrCode }}</div>
       <div class="qr-meta">{{ qrVenue?.code }} · {{ qrDate }} · 隔日自动失效</div>
       <p class="qr-tip">
-        学生进入小程序「我的预约 → 到店签到 → 扫码签到」扫这张码即可核销；
-        现场扫不了时，可在同一页手动输入上面的签到码。
+        这张码是系统按「场地 + 日期 + 密钥」自动算出来的，不需要另外做图，也不用手工登记。<br />
+        学生走小程序「我的预约 → 场馆签到 → 扫码」即核销；扫不了就把上面的 8 位码填进输入框。<br />
+        答辩现场扫不了码属正常（本地无 HTTPS 域名），用「复制签到码 + 手动输入」效果完全一致。
       </p>
-      <el-button size="small" @click="copyCode">复制签到码</el-button>
+      <div class="qr-ops">
+        <el-button size="small" @click="copyCode">复制签到码</el-button>
+        <el-button size="small" type="primary" plain @click="downloadQr">下载二维码(SVG)</el-button>
+      </div>
     </div>
   </el-dialog>
 </template>
@@ -383,6 +415,8 @@ async function uploadImage({ file, row }) {  const fd = new FormData();
 
 /* 签到码弹窗 */
 .qr-wrap { text-align: center; padding: 4px 0 2px; }
+.qr-days { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.qr-ops { display: flex; justify-content: center; gap: 8px; }
 .qr-box {
   width: 208px; height: 208px; margin: 0 auto 14px;
   border: 1px solid #E4E9F2; border-radius: 10px; padding: 8px; background: #FFF;

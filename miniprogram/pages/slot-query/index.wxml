@@ -10,6 +10,7 @@
       </view>
     </view>
     <view class="head-links">
+      <view class="link-chip" bindtap="switchAccount">切换账号</view>
       <view class="link-chip" bindtap="goMyBookings">我的预约</view>
     </view>
   </view>
@@ -52,8 +53,18 @@
     <view class="date-it {{dateIndex === index ? 'on' : ''}}" wx:for="{{dates}}" wx:key="value"
           data-index="{{index}}" bindtap="onDateChange">
       <view class="d1">{{item.label}}</view>
-      <view class="d2 muted">{{item.sub}}</view>
+      <view class="d2 {{dateIndex === index ? '' : 'muted'}}">{{item.sub}}</view>
     </view>
+  </view>
+
+  <!-- 当前查看的日期：切换日期后这里会变，列表的「剩 N/M 段」也会跟着变 -->
+  <view class="day-banner {{switchedAt ? 'flash' : ''}}">
+    <view class="db-main">
+      <text class="db-ico">📅</text>
+      <text class="db-title">{{dayTitle}}</text>
+      <text class="db-switch" wx:if="{{switchedAt}}">已切换</text>
+    </view>
+    <view class="db-sub">{{loading ? '正在查询该日空档…' : daySummary}}</view>
   </view>
 
   <!-- 类型筛选 -->
@@ -63,7 +74,8 @@
   </view>
 
   <!-- 场地列表 -->
-  <view class="venue card" wx:for="{{venues}}" wx:key="id" data-index="{{index}}" bindtap="goBooking">
+  <view class="venue card {{item.stockLevel === 'full' ? 'sold-out' : ''}}" wx:for="{{venues}}" wx:key="id"
+        data-index="{{index}}" bindtap="goBooking">
     <image class="v-cover" wx:if="{{item.image_url}}" src="{{item.image_url}}" mode="aspectFill" lazy-load />
     <view class="v-main">
       <view class="v-top">
@@ -74,10 +86,12 @@
       <view class="v-tags">
         <text class="tag">{{item.typeLabel}}</text>
         <text class="tag {{item.need_approval ? 'warn' : 'ok'}}">{{item.approvalLabel}}</text>
+        <text class="tag stock {{item.stockLevel}}">{{item.stockLabel}}</text>
       </view>
     </view>
   </view>
 
-  <view class="empty" wx:if="{{!venues.length}}">暂无场地，检查后端是否已启动</view>
+  <view class="empty" wx:if="{{!venues.length && !loading}}">暂无场地，检查后端是否已启动</view>
+  <view class="empty" wx:if="{{loading && !venues.length}}">加载中…</view>
   <view class="foot-space"></view>
 </view>

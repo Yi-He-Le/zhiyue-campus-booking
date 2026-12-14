@@ -3,11 +3,12 @@
 .head { display: flex; justify-content: space-between; align-items: center; }
 .head .hi { font-size: 36rpx; font-weight: 600; }
 .head .score { font-size: 34rpx; font-weight: 700; color: #A05A2C; margin: 0 8rpx; }
-.head-links { display: flex; flex-direction: column; gap: 12rpx; margin-left: 16rpx; }
+.head-links { display: flex; flex-direction: column; gap: 10rpx; margin-left: 16rpx; align-items: flex-end; }
 .link-chip {
   background: #A05A2C; color: #FFF8F0; font-size: 26rpx; font-weight: 600;
   text-align: center; padding: 12rpx 28rpx; border-radius: 999rpx;
 }
+.head-links .link-chip:first-child { background: #F5F0E8; color: #A05A2C; }
 .link-chip.ghost { background: #F5F0E8; color: #A05A2C; }
 
 .ai-head { display: flex; justify-content: space-between; align-items: center; }
@@ -40,12 +41,28 @@
 .dates { display: flex; margin: 20rpx 24rpx 0; gap: 12rpx; }
 .date-it {
   flex: 1; background: #FFFFFF; border-radius: 16rpx; padding: 16rpx 0;
-  text-align: center; color: #6B5E4E;
+  text-align: center; color: #6B5E4E; transition: transform .15s, background .15s;
 }
-.date-it.on { background: #26221C; color: #FAF7F2; }
+.date-it.on { background: #26221C; color: #FAF7F2; transform: translateY(-4rpx) scale(1.04); box-shadow: 0 8rpx 20rpx rgba(38, 34, 28, .18); }
+.date-it.on .d1 { font-weight: 700; }
 .date-it.on .d2 { color: #C9BEB0; }
 .d1 { font-size: 26rpx; }
 .d2 { font-size: 22rpx; }
+
+/* 当前查看日期条：换日期后这里标题和汇总量都会变，避免"点了没反应" */
+.day-banner {
+  margin: 18rpx 24rpx 0; padding: 18rpx 24rpx; border-radius: 16rpx;
+  background: #F3EEE4; border-left: 6rpx solid #A05A2C; transition: background .25s;
+}
+.day-banner.flash { background: #FFF1DC; }
+.db-main { display: flex; align-items: center; gap: 10rpx; }
+.db-ico { font-size: 26rpx; }
+.db-title { font-size: 30rpx; font-weight: 700; color: #26221C; }
+.db-switch {
+  font-size: 20rpx; color: #FFF8F0; background: #2E5B4F;
+  padding: 4rpx 12rpx; border-radius: 999rpx; margin-left: 4rpx;
+}
+.db-sub { font-size: 24rpx; color: #7A6E5E; margin-top: 6rpx; }
 
 .filters { display: flex; margin: 20rpx 24rpx 0; gap: 12rpx; flex-wrap: wrap; }
 .ft {
@@ -65,6 +82,13 @@
 .v-name { font-size: 32rpx; font-weight: 600; flex: 1; min-width: 0; }
 .v-loc { margin-top: 8rpx; }
 .v-tags { margin-top: 14rpx; }
+/* 当日余量标签：绿=充足 / 橙=紧张 / 灰=约满，切换日期后数字会变 */
+.tag.stock { font-weight: 600; }
+.tag.stock.ok { background: #E7F1EC; color: #2E5B4F; }
+.tag.stock.low { background: #FFF0DC; color: #A05A2C; }
+.tag.stock.full, .tag.stock.none { background: #EDE9E2; color: #8A8072; }
+.venue.sold-out .v-cover { opacity: .55; }
+.venue.sold-out .v-name { color: #8A8072; }
 
 /* tabBar 是 fixed 定位、不占文档流，页面必须自己留出等高的尾部空白，
    否则最后一张场地卡会被盖住；env() 额外避开 iPhone 底部安全区。 */

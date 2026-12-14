@@ -55,7 +55,7 @@ zhiyue-campus-booking/
 ├── miniprogram/            # 学生端小程序（原生，无第三方 UI 库）
 │   ├── pages/slot-query/   # 首页：场地列表 + 5 天日期条 + AI 找位助手
 │   ├── pages/booking/      # 时段格子选择 + 下单（冲突时返回可约建议）
-│   ├── pages/check-in/     # 到店签到：10 分钟倒计时 + 扫码/手输签到码
+│   ├── pages/check-in/     # 场馆签到：10 分钟倒计时 + 扫码/手输签到码
 │   ├── pages/my-bookings/  # 我的预约：取消 / 提前结束 / 去申诉
 │   ├── pages/appeal/       # 爽约申诉与处理进度
 │   ├── pages/credit/       # 信用分：分数、规则、流水

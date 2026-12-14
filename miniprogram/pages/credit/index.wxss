@@ -35,5 +35,27 @@
 .q-num { font-size: 38rpx; font-weight: 700; color: #26221C; line-height: 1.1; }
 .q-lbl { font-size: 24rpx; color: #9A8F80; margin-top: 6rpx; }
 
+/* 演示账号切换卡 */
+.acct-card { padding: 24rpx; }
+.acct-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8rpx; }
+.acct {
+  display: flex; align-items: center; gap: 18rpx;
+  padding: 20rpx 16rpx; border-radius: 16rpx; margin-top: 12rpx;
+  background: #FAF7F2; border: 2rpx solid transparent;
+}
+.acct.on { background: #F0F6F2; border-color: #2E5B4F; }
+.acct-avatar {
+  width: 72rpx; height: 72rpx; border-radius: 50%; flex: 0 0 72rpx;
+  background: #EFE7DA; color: #7C3F18; font-size: 30rpx; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.acct.on .acct-avatar { background: #2E5B4F; color: #FFF8F0; }
+.acct-info { flex: 1; min-width: 0; }
+.acct-name { font-size: 30rpx; font-weight: 600; display: flex; align-items: center; gap: 10rpx; }
+.acct-no { font-size: 22rpx; margin-top: 2rpx; }
+.acct-desc { font-size: 22rpx; margin-top: 4rpx; }
+.acct-cur { font-size: 24rpx; color: #2E5B4F; font-weight: 700; }
+.acct-go { font-size: 24rpx; color: #A05A2C; font-weight: 600; }
+
 /* tabBar 为 fixed 定位不占文档流，尾部需留出等高空白，避免最后一块内容被遮住 */
 .foot-space { height: calc(160rpx + env(safe-area-inset-bottom)); }

@@ -1,6 +1,26 @@
-.scan { margin: 24rpx 0 16rpx; }
 .b-name { font-size: 30rpx; font-weight: 600; }
 .countdown {
   font-size: 44rpx; font-weight: 700; color: #A05A2C;
   font-variant-numeric: tabular-nums; margin: 12rpx 0;
 }
+
+/* 三步说明：把"码从哪来、怎么用"写清楚，答辩时不用口头解释 */
+.steps { margin-top: 20rpx; background: #FAF7F2; border-radius: 16rpx; padding: 20rpx; }
+.step { display: flex; gap: 12rpx; font-size: 24rpx; color: #6B5E4E; line-height: 1.6; }
+.step + .step { margin-top: 10rpx; }
+.step .n {
+  flex: 0 0 32rpx; height: 32rpx; border-radius: 50%; background: #A05A2C;
+  color: #FFF8F0; font-size: 20rpx; text-align: center; line-height: 32rpx;
+}
+
+.code-row { display: flex; gap: 16rpx; margin-top: 24rpx; align-items: center; }
+.code-input {
+  flex: 1; background: #F5F0E8; border-radius: 16rpx; padding: 22rpx 24rpx;
+  font-size: 30rpx; letter-spacing: 2rpx; font-variant-numeric: tabular-nums;
+}
+.code-scan {
+  flex: 0 0 auto; background: #2E5B4F; color: #FFF8F0; font-size: 28rpx; font-weight: 600;
+  padding: 22rpx 32rpx; border-radius: 16rpx;
+}
+.tip { margin-top: 14rpx; color: #2E5B4F; }
+.act { margin-top: 20rpx; }

@@ -1,9 +1,20 @@
 <view class="page">
   <view class="card">
-    <view class="title">扫码签到</view>
-    <view class="muted">开场后 10 分钟内完成签到（规则卡 C-05），超时自动释放并记一次爽约。</view>
-    <view class="btn-main scan" bindtap="scanCode">扫描现场二维码</view>
-    <view class="btn-ghost" bindtap="manualInput">手动输入签到码</view>
+    <view class="title">场馆签到</view>
+    <view class="muted">开场后 10 分钟内完成签到（规则卡 C-05）；超时未签到，系统自动释放时段并记 1 次爽约。</view>
+
+    <view class="steps">
+      <view class="step"><text class="n">1</text>管理端「场地与时段」→ 该场地「签到码」，弹出当日二维码和 8 位码</view>
+      <view class="step"><text class="n">2</text>现场贴的就是这张二维码；扫码自动带码，也可把 8 位码粘到下面</view>
+      <view class="step"><text class="n">3</text>点对应预约旁的「用此码签到」，服务端校验场地+日期，隔日作废</view>
+    </view>
+
+    <view class="code-row">
+      <input class="code-input" value="{{code}}" maxlength="8" placeholder="输入 8 位签到码"
+             bindinput="onCode" confirm-type="done" />
+      <view class="code-scan" bindtap="scanCode">扫码</view>
+    </view>
+    <view class="muted tip" wx:if="{{code}}">已填入 {{code}}，下面点「用此码签到」即可</view>
   </view>
 
   <view class="card" wx:for="{{bookings}}" wx:key="id">
@@ -13,11 +24,16 @@
     <view class="tag ok" wx:if="{{item.canCheckin}}">可签到</view>
     <view class="tag err" wx:elif="{{item.remainSec === 0}}">已超时</view>
     <view class="tag" wx:else>未开场</view>
+
+    <view class="btn-main act" wx:if="{{item.canCheckin}}" data-id="{{item.id}}" bindtap="checkinOne">
+      用此码签到
+    </view>
   </view>
 
   <view class="empty" wx:if="{{!bookings.length}}">今天没有待签到的预约</view>
 
   <view class="card">
-    <view class="btn-ghost" bindtap="goMyBookings">查看全部预约</view>
+    <view class="muted">签到成功后可选上传一张现场照片存档，管理员在「预约审批」里能看到缩略图。</view>
+    <view class="btn-ghost act" bindtap="goMyBookings">查看全部预约</view>
   </view>
 </view>
