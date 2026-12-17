@@ -28,6 +28,9 @@ api.interceptors.response.use(
       if (window.location.hash !== '#/login') window.location.hash = '#/login';
       return Promise.reject({ code: 1002, message: '登录已过期，请重新登录' });
     }
+    // 后端返回了业务错误体（如 500 的 message）时原样透出，不要一律说成"网络错误"
+    const body = err.response && err.response.data;
+    if (body && typeof body === 'object' && body.message) return Promise.reject(body);
     return Promise.reject({ code: -1, message: '网络错误，请确认后端已启动' });
   }
 );

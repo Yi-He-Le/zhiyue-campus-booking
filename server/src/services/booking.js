@@ -56,18 +56,36 @@ async function createBooking(user, { venue_id, start_at, end_at, source = 'manua
       throw new BizError(rangeErr === 3002 ? 3002 : 3003,
         rangeErr === 3002
           ? `超出可预约窗口（提前 ${config.rules.advanceDays} 天内）`
-          : '时段不合规：须按 30 分钟粒度、单次不超过 2.5 小时且不早于当前时间');
+          : `时段不合规：须按 ${config.rules.granularityMin} 分钟粒度、单次不超过 ${config.rules.maxHours} 小时且不早于当前时间`);
     }
 
     // -- 3. 锁定时隙行（并发串行化的关键一步）--
+    // 同时约束在场地当日开放时段内：管理员把开放时间改窄后，旧的越界时隙不能再被约。
     const [slots] = await conn.query(
-      `SELECT id, start_at, end_at, status FROM slots
-       WHERE venue_id = ? AND start_at >= ? AND start_at < ? AND status = 'open'
-       ORDER BY start_at FOR UPDATE`,
+      `SELECT s.id, s.start_at, s.end_at, s.status FROM slots s
+       JOIN venues v ON v.id = s.venue_id
+         AND s.start_at >= TIMESTAMP(DATE(s.start_at), v.open_from)
+         AND s.end_at <= TIMESTAMP(DATE(s.start_at), v.open_to)
+       WHERE s.venue_id = ? AND s.start_at >= ? AND s.start_at < ? AND s.status = 'open'
+       ORDER BY s.start_at FOR UPDATE`,
       [venue_id, start_at, end_at]
     );
-    const expectCount = Math.round((new Date(end_at) - new Date(start_at)) / (config.rules.granularityMin * 60000));
-    if (slots.length !== expectCount) throw new BizError(3003, '开放时间之外，无法预约该时段');
+    // 覆盖率校验（不依赖时隙行数）：首片从请求起点开始、末片到请求终点结束、中间连续。
+    // 这样把粒度从 30 分钟扰动为 60 分钟时，旧库里的 30 分钟时隙行仍能正确判定整段可用。
+    const wantStart = new Date(start_at).getTime();
+    const wantEnd = new Date(end_at).getTime();
+    let covered = slots.length > 0
+      && new Date(slots[0].start_at).getTime() === wantStart
+      && new Date(slots[slots.length - 1].end_at).getTime() === wantEnd;
+    if (covered) {
+      for (let i = 1; i < slots.length; i++) {
+        if (new Date(slots[i].start_at).getTime() !== new Date(slots[i - 1].end_at).getTime()) {
+          covered = false;
+          break;
+        }
+      }
+    }
+    if (!covered) throw new BizError(3003, '开放时间之外，无法预约该时段');
 
     // -- 4. 占用判定：维护窗口 + 活跃预约 + 本人时间重叠 --
     const [maint] = await conn.query(
@@ -129,11 +147,17 @@ async function createBooking(user, { venue_id, start_at, end_at, source = 'manua
 async function suggestAlternatives(venueId, startAt, endAt, conn) {
   const durMs = new Date(endAt) - new Date(startAt);
   const searchFrom = new Date();
-  const searchTo = new Date(searchFrom.getTime() + config.rules.advanceDays * 86400000);
+  // 预约窗口是「今天起 advanceDays 天（含今天）」，候选的右边界必须卡在最后一天 00:00，
+  // 之前用 now + advanceDays*24h 会把第 6 天的时隙也推荐出来，点确认又报 3002 超出窗口。
+  const searchTo = new Date(searchFrom.getFullYear(), searchFrom.getMonth(), searchFrom.getDate() + config.rules.advanceDays);
   const [cands] = await conn.query(
-    `SELECT id, start_at, end_at FROM slots
-     WHERE venue_id = ? AND start_at >= ? AND start_at < ? AND status = 'open'
-     ORDER BY start_at`,
+    // 同样按场地当前开放时段过滤，避免推荐出改了开放时间后遗留的越界旧时隙
+    `SELECT s.id, s.start_at, s.end_at FROM slots s
+     JOIN venues v ON v.id = s.venue_id
+       AND s.start_at >= TIMESTAMP(DATE(s.start_at), v.open_from)
+       AND s.end_at <= TIMESTAMP(DATE(s.start_at), v.open_to)
+     WHERE s.venue_id = ? AND s.start_at >= ? AND s.start_at < ? AND s.status = 'open'
+     ORDER BY s.start_at`,
     [venueId, fmt(searchFrom), fmt(searchTo)]
   );
   const [busy] = await conn.query(
@@ -147,10 +171,19 @@ async function suggestAlternatives(venueId, startAt, endAt, conn) {
   const [maint] = await conn.query(
     'SELECT start_at, end_at FROM venue_maintenance WHERE venue_id = ?', [venueId]
   );
-  const need = Math.round(durMs / (config.rules.granularityMin * 60000));
+  const need = Math.max(1, Math.round(durMs / (config.rules.granularityMin * 60000)));
   const out = [];
   for (let i = 0; i + need <= cands.length && out.length < 3; i++) {
     const window = cands.slice(i, i + need);
+    // 必须时间首尾连续：不能跨午休/打烊缺口甚至跨天把两段不相连的时隙拼成一条"可约"
+    let contiguous = true;
+    for (let k = 1; k < window.length; k++) {
+      if (fmt(new Date(window[k].start_at)) !== fmt(new Date(window[k - 1].end_at))) {
+        contiguous = false;
+        break;
+      }
+    }
+    if (!contiguous) continue;
     if (window.some((s) => busySet.has(s.id))) continue;
     if (window.some((s) => conflict.hitsMaintenance(s.start_at, s.end_at, maint))) continue;
     out.push({ start_at: window[0].start_at, end_at: window[need - 1].end_at });
@@ -178,7 +211,12 @@ async function checkIn(user, bookingId, code) {
   if (String(code || '').toUpperCase() !== dailyCheckinCode(b.venue_id, dateStr)) {
     throw new BizError(3009, '签到码不正确');
   }
-  await pool.query("UPDATE bookings SET status = 'CHECKED_IN', checked_in_at = NOW() WHERE id = ?", [bookingId]);
+  // 条件更新：并发/重复提交时只有一个请求能把 CONFIRMED 改成 CHECKED_IN
+  const [upd] = await pool.query(
+    "UPDATE bookings SET status = 'CHECKED_IN', checked_in_at = NOW() WHERE id = ? AND status = 'CONFIRMED'",
+    [bookingId]
+  );
+  if (!upd.affectedRows) throw new BizError(3008, '当前状态不可签到');
   return { status: 'CHECKED_IN' };
 }
 

@@ -1,5 +1,8 @@
 {
   "navigationBarTitleText": "智约 · 找空档",
   "enablePullDownRefresh": true,
-  "backgroundTextStyle": "dark"
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "account-picker": "/components/account-picker/index"
+  }
 }

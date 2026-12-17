@@ -24,3 +24,11 @@
 }
 .tip { margin-top: 14rpx; color: #2E5B4F; }
 .act { margin-top: 20rpx; }
+
+/* 粘贴：与扫码并排的次级按钮；input 留够宽度，可直接长按粘贴 */
+.code-mini {
+  flex: 0 0 auto; background: #F5F0E8; color: #5A4A3A; font-size: 28rpx; font-weight: 600;
+  padding: 22rpx 26rpx; border-radius: 16rpx;
+}
+.code-scan { padding: 22rpx 28rpx; }
+.step .em { color: #2E5B4F; font-weight: 600; }

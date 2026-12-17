@@ -8,6 +8,12 @@ const router = express.Router();
 // 管理端路由：场地管理员 + 学院管理员（权限矩阵见需求说明书 C-08）
 router.use(authRequired, roleRequired('venue_admin', 'college_admin'));
 
+/** 服务器本地日期（东八区）：不能用 toISOString，那是 UTC 日期，0-8 点会差一天。 */
+function localDayStr(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 /** ---- 预约审批 ---- */
 router.get('/admin/bookings', async (req, res, next) => {
   try {
@@ -28,10 +34,15 @@ router.post('/admin/bookings/:id/approve', async (req, res, next) => {
     const [rows] = await pool.query('SELECT * FROM bookings WHERE id = ?', [Number(req.params.id)]);
     const b = rows[0];
     if (!b || b.status !== 'PENDING') throw new BizError(3008, '该单不在待审批状态');
+    // 已开场的待审单不再审批：通过后签到窗口已过，会立刻被定时任务记爽约
+    if (new Date(b.start_at) <= new Date()) throw new BizError(3008, '该单已开场，无法再审批');
     const newStatus = decision === 'approve' ? 'CONFIRMED' : 'REJECTED';
-    await pool.query('UPDATE bookings SET status = ?, cancel_reason = ? WHERE id = ?', [
-      newStatus, decision === 'reject' ? String((req.body.reason || '管理员驳回')).slice(0, 200) : null, b.id,
-    ]);
+    // 条件更新防并发：与用户取消/定时任务取消/另一管理员重复点击同时发生时，只有一次生效
+    const [upd] = await pool.query(
+      "UPDATE bookings SET status = ?, cancel_reason = ? WHERE id = ? AND status = 'PENDING' AND start_at > NOW()",
+      [newStatus, decision === 'reject' ? String((req.body.reason || '管理员驳回')).slice(0, 200) : null, b.id]
+    );
+    if (!upd.affectedRows) throw new BizError(3008, '该单已不在待审批状态，请刷新后重试');
     await pool.query(
       "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'approve_booking',?)",
       [req.user.id, `${decision === 'approve' ? '通过' : '驳回'}预约 ${b.booking_no}`]
@@ -53,26 +64,35 @@ router.get('/admin/appeals', async (req, res, next) => {
 });
 
 router.post('/admin/appeals/:id/handle', async (req, res, next) => {
+  let conn;
   try {
     const decision = req.body && req.body.decision;
     if (!['approve', 'reject'].includes(decision)) throw new BizError(1001, 'decision 应为 approve 或 reject');
-    const [rows] = await pool.query('SELECT * FROM appeals WHERE id = ?', [Number(req.params.id)]);
-    const a = rows[0];
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+    // 锁申诉行：重复点击/两个管理员同时处理时，后到者看到非 PENDING 直接拒绝，避免回滚加分执行两次
+    const [[a]] = await conn.query('SELECT * FROM appeals WHERE id = ? FOR UPDATE', [Number(req.params.id)]);
     if (!a || a.status !== 'PENDING') throw new BizError(3008, '申诉不在待处理状态');
-    const [brows] = await pool.query('SELECT * FROM bookings WHERE id = ?', [a.booking_id]);
-    if (decision === 'approve' && brows[0].status === 'NO_SHOW') {
-      await credit.revertNoShow(brows[0]);
+    if (decision === 'approve') {
+      // 与申诉状态更新同一事务；内部会锁单并确认仍为 NO_SHOW，重复调用幂等
+      await credit.revertNoShow({ id: a.booking_id }, conn);
     }
-    await pool.query(
-      "UPDATE appeals SET status = ?, reply = ?, handled_by = ?, handled_at = NOW() WHERE id = ?",
-      [decision === 'approve' ? 'APPROVED' : 'REJECTED', String((req.body.reply || '')).slice(0, 500), req.user.id, a.id]
+    await conn.query(
+      'UPDATE appeals SET status = ?, reply = ?, handled_by = ?, handled_at = NOW() WHERE id = ? AND status = ?',
+      [decision === 'approve' ? 'APPROVED' : 'REJECTED', String((req.body.reply || '')).slice(0, 500), req.user.id, a.id, 'PENDING']
     );
-    await pool.query(
+    await conn.query(
       "INSERT INTO operation_logs (actor_id, action, detail) VALUES (?,'handle_appeal',?)",
       [req.user.id, `${decision === 'approve' ? '通过' : '驳回'}申诉 #${a.id}`]
     );
+    await conn.commit();
     ok(res, null, '已处理');
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (conn) { try { await conn.rollback(); } catch (_) { /* ignore */ } }
+    next(e);
+  } finally {
+    if (conn) conn.release();
+  }
 });
 
 /** ---- 场地与维护窗口 ---- */
@@ -80,6 +100,9 @@ router.post('/admin/venues', async (req, res, next) => {
   try {
     const { code, name, type, location, capacity, need_approval } = req.body || {};
     if (!code || !name || !type) throw new BizError(1001, '编号、名称、类型必填');
+    if (!['seminar_room', 'study_seat', 'sport_court', 'piano_room'].includes(type)) {
+      throw new BizError(1001, '场地类型不合法');
+    }
     const [ins] = await pool.query(
       `INSERT INTO venues (code, name, type, location, capacity, need_approval) VALUES (?,?,?,?,?,?)`,
       [code, name, type, location || '', Number(capacity) || 1, need_approval ? 1 : 0]
@@ -103,9 +126,13 @@ router.put('/admin/venues/:id/status', async (req, res, next) => {
 router.post('/admin/venues/:id/maintenance', async (req, res, next) => {
   try {
     const { start_at, end_at, reason } = req.body || {};
-    if (!start_at || !end_at || new Date(end_at) <= new Date(start_at)) {
-      throw new BizError(1001, '维护起止时间不合法');
+    const re = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/;
+    if (!start_at || !end_at || !re.test(String(start_at)) || !re.test(String(end_at))
+        || new Date(String(end_at).replace(' ', 'T')) <= new Date(String(start_at).replace(' ', 'T'))) {
+      throw new BizError(1001, '维护时间格式应为 YYYY-MM-DD HH:mm，且结束晚于开始');
     }
+    const [vr] = await pool.query('SELECT id FROM venues WHERE id = ?', [Number(req.params.id)]);
+    if (!vr.length) throw new BizError(2008, '场地不存在');
     await pool.query(
       'INSERT INTO venue_maintenance (venue_id, start_at, end_at, reason) VALUES (?,?,?,?)',
       [Number(req.params.id), start_at, end_at, String(reason || '维护').slice(0, 200)]
@@ -175,13 +202,21 @@ router.get('/admin/stats/summary', async (req, res, next) => {
 
 router.get('/admin/stats/utilization', async (req, res, next) => {
   try {
-    const date = (req.query.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    const date = (req.query.date ? String(req.query.date).slice(0, 10) : localDayStr());
     const [rows] = await pool.query(
+      // 用 COUNT(DISTINCT s.id)：booking_slots 会保留历史取消单的占用行，
+      // 同一时隙被取消后又被重约会有多条 booking_slots，普通 COUNT 会把分母重复放大。
+      // 同时按场地开放时段过滤，与小程序空档查询口径一致（管理员改窄开放时段后旧时隙不再计入）。
       `SELECT v.id, v.name, v.type,
-              COUNT(s.id) AS open_slots,
-              SUM(CASE WHEN b.status IN ('PENDING','CONFIRMED','CHECKED_IN','COMPLETED') THEN 1 ELSE 0 END) AS used_slots
+              COUNT(DISTINCT s.id) AS open_slots,
+              COUNT(DISTINCT CASE WHEN b.status IN ('PENDING','CONFIRMED','CHECKED_IN','COMPLETED') THEN s.id END) AS used_slots
        FROM venues v
        LEFT JOIN slots s ON s.venue_id = v.id AND DATE(s.start_at) = ?
+         AND s.status = 'open'
+         AND s.start_at >= TIMESTAMP(DATE(s.start_at), v.open_from)
+         AND s.end_at <= TIMESTAMP(DATE(s.start_at), v.open_to)
+         AND NOT EXISTS (SELECT 1 FROM venue_maintenance m
+                          WHERE m.venue_id = v.id AND s.start_at < m.end_at AND s.end_at > m.start_at)
        LEFT JOIN booking_slots bs ON bs.slot_id = s.id
        LEFT JOIN bookings b ON b.id = bs.booking_id
        GROUP BY v.id, v.name, v.type ORDER BY v.name`,
@@ -279,19 +314,24 @@ router.get('/admin/dashboard', async (req, res, next) => {
     const map = new Map(trendRows.map((r) => [String(r.d).slice(0, 10), Number(r.c)]));
     const trend = [];
     for (let i = 6; i >= 0; i -= 1) {
-      const dt = new Date(Date.now() - i * 86400000);
-      const key = dt.toISOString().slice(0, 10);
+      const key = localDayStr(new Date(Date.now() - i * 86400000));
       trend.push({ date: key.slice(5), full: key, count: map.get(key) || 0 });
     }
 
     const [util] = await pool.query(
-      `SELECT v.name, COUNT(s.id) AS open_slots,
-              SUM(CASE WHEN b.status IN ('PENDING','CONFIRMED','CHECKED_IN','COMPLETED') THEN 1 ELSE 0 END) AS used_slots
+      `SELECT v.id, v.name, v.type,
+              COUNT(DISTINCT s.id) AS open_slots,
+              COUNT(DISTINCT CASE WHEN b.status IN ('PENDING','CONFIRMED','CHECKED_IN','COMPLETED') THEN s.id END) AS used_slots
        FROM venues v
        LEFT JOIN slots s ON s.venue_id = v.id AND DATE(s.start_at) = CURDATE()
+         AND s.status = 'open'
+         AND s.start_at >= TIMESTAMP(DATE(s.start_at), v.open_from)
+         AND s.end_at <= TIMESTAMP(DATE(s.start_at), v.open_to)
+         AND NOT EXISTS (SELECT 1 FROM venue_maintenance m
+                          WHERE m.venue_id = v.id AND s.start_at < m.end_at AND s.end_at > m.start_at)
        LEFT JOIN booking_slots bs ON bs.slot_id = s.id
        LEFT JOIN bookings b ON b.id = bs.booking_id
-       GROUP BY v.id, v.name ORDER BY v.name`
+       GROUP BY v.id, v.name, v.type ORDER BY v.name`
     );
 
     const [recent] = await pool.query(
@@ -318,6 +358,8 @@ router.get('/admin/dashboard', async (req, res, next) => {
       })),
       recent,
       today_list: todayList,
+      // 前端展示利用率口径（切片粒度等）随参数扰动同步，不在页面写死 30 分钟
+      params: config.rules,
     });
   } catch (e) { next(e); }
 });

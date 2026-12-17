@@ -3,7 +3,7 @@
   <view class="sign-bar" bindtap="goCheckin">
     <view class="sign-left">
       <view class="sign-title">场馆签到</view>
-      <view class="sign-sub">扫场地二维码或输 8 位签到码 · 开场后 10 分钟内有效</view>
+      <view class="sign-sub">扫场地二维码或输 8 位签到码 · 开场后 {{rules.autoReleaseMin}} 分钟内有效</view>
     </view>
     <view class="sign-btn {{todaySignable ? 'hot' : ''}}">
       {{todaySignable ? '去签到 ' + todaySignable : '去签到'}}
@@ -27,8 +27,9 @@
     <view class="muted" wx:if="{{item.source === 'ai'}}">来自 AI 找位助手下单</view>
     <view class="muted" wx:if="{{item.cancel_reason}}">备注：{{item.cancel_reason}}</view>
 
-    <image wx:if="{{item.photoUrl}}" class="photo" src="{{item.photoUrl}}" mode="aspectFill"
-           data-url="{{item.photoUrl}}" bindtap="previewPhoto" />
+    <!-- photoLocal 是本地缓存路径 / data URL，image 组件渲染不受 http 限制 -->
+    <image wx:if="{{item.photoLocal}}" class="photo" src="{{item.photoLocal}}" mode="aspectFill"
+           data-url="{{item.photoLocal}}" bindtap="previewPhoto" />
 
     <view class="ops" wx:if="{{item.canCancel || item.canCheckout || item.canAppeal || item.canUploadPhoto || item.canCheckin}}">
       <view class="op main" wx:if="{{item.canCheckin}}" bindtap="goCheckin">扫码签到</view>

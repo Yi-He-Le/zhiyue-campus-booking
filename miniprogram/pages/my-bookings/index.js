@@ -1,4 +1,5 @@
 const api = require('../../utils/request');
+const localImage = require('../../utils/local-image');
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -52,16 +53,27 @@ Page({
       { value: '', label: '全部' },
       { value: 'PENDING', label: '待审批' },
       { value: 'CONFIRMED', label: '已确认' },
+      { value: 'CHECKED_IN', label: '使用中' },
       { value: 'COMPLETED', label: '已完成' },
       { value: 'CANCELLED', label: '已取消' },
       { value: 'NO_SHOW', label: '爽约' },
+      { value: 'REJECTED', label: '已驳回' },
     ],
     bookings: [],
     todaySignable: 0, // 今日可签到单数（已确认且未过签到截止）
+    rules: { autoReleaseMin: 10 },
   },
 
   onShow() {
+    this.getAppRules();
     this.load();
+  },
+
+  async getAppRules() {
+    try {
+      const r = await getApp().getRules();
+      if (r) this.setData({ rules: r });
+    } catch (e) { /* 默认值兜底 */ }
   },
 
   /** 今天 0 点字符串，用于判断"今天的单"。 */
@@ -94,11 +106,20 @@ Page({
           // 签到照片：使用中可补传/重传；已存档的展示缩略图（对象存储 URL，点击看大图）
           canUploadPhoto: b.status === 'CHECKED_IN',
           photoUrl: b.checkin_photo_url || '',
+          photoLocal: '', // 远程照片落本地缓存后的路径（真机不直接加载 http 图片）
         };
       });
       this.setData({
         bookings: list,
         todaySignable: list.filter((b) => b.canCheckin).length,
+      });
+      list.forEach((b, i) => {
+        if (!b.photoUrl) return;
+        localImage.resolve(b.photoUrl).then((path) => {
+          if (!path) return;
+          const cur = this.data.bookings[i];
+          if (cur && cur.id === b.id) this.setData({ [`bookings[${i}].photoLocal`]: path });
+        });
       });
     } catch (e) {
       wx.showToast({ title: e.message || '加载失败', icon: 'none' });
@@ -166,7 +187,7 @@ Page({
     const id = e.currentTarget.dataset.id;
     wx.showModal({
       title: '提前结束',
-      content: '结束使用后，剩余时段立即释放给他人，本次按守约记 +2 信用分。',
+      content: '结束使用后，剩余时段立即释放给他人，本次按守约加 2 信用分（满分 100 封顶）。',
       success: async (res) => {
         if (!res.confirm) return;
         try {

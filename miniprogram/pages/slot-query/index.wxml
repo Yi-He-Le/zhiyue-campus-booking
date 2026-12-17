@@ -4,8 +4,8 @@
     <view class="head-left">
       <view class="hi">你好，{{user.name}}</view>
       <view class="credit-line muted">
-        信用分 <text class="score">{{user.credit_score}}</text>
-        <text class="tag warn" wx:if="{{user.suspended_until}}">停权中</text>
+        信用分         <text class="score">{{user.credit_score}}</text>
+        <text class="tag warn" wx:if="{{user.suspended}}">停权中</text>
         <text class="tag" wx:else>状态正常</text>
       </view>
     </view>
@@ -33,7 +33,7 @@
       <view class="muted engine" wx:if="{{aiEngine}}">解析方式：{{aiEngine}}（可用性一律由后端 SQL 计算，模型不做判断）</view>
 
       <view class="ask" wx:if="{{aiNeedAsk.length}}">
-        <view class="title sm">还差几个信息</view>
+        <view class="title sm">需要补充的信息</view>
         <view class="ask-item" wx:for="{{aiNeedAsk}}" wx:key="*this">· {{item}}</view>
       </view>
 
@@ -80,7 +80,10 @@
   <view class="list {{loading ? 'refreshing' : ''}}">
     <view class="venue card {{item.stockLevel === 'full' ? 'sold-out' : ''}}" wx:for="{{venues}}" wx:key="id"
           data-index="{{index}}" bindtap="goBooking">
-      <image class="v-cover" wx:if="{{item.image_url}}" src="{{item.image_url}}" mode="aspectFill" lazy-load />
+      <!-- cover 是经 local-image 下载后的本地文件（或 data URL），不是 http 地址：
+           image 组件加载本地路径不受真机 HTTPS 限制。 -->
+      <image class="v-cover" wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" />
+      <view class="v-cover" wx:else></view>
       <view class="v-main">
         <view class="v-top">
           <view class="v-name">{{item.name}}</view>
@@ -96,7 +99,12 @@
     </view>
   </view>
 
-  <view class="empty" wx:if="{{!loading && !venues.length}}">暂无场地，检查后端是否已启动</view>
+  <view class="empty" wx:if="{{loadError}}">
+    <view class="empty-err">{{loadError}}</view>
+    <view class="tag ok" style="display: inline-block; padding: 16rpx 48rpx; margin-top: 20rpx;" bindtap="retryLoad">重新加载</view>
+  </view>
+  <view class="empty" wx:elif="{{!loading && !venues.length}}">{{typeFilter ? '该分类下暂无场地，换个分类试试' : '暂无场地，检查后端是否已启动'}}</view>
   <view class="empty" wx:if="{{loading && !venues.length}}">加载中…</view>
   <view class="foot-space"></view>
+  <account-picker visible="{{pickerShow}}" bind:close="closePicker" bind:switched="onSwitched" />
 </view>

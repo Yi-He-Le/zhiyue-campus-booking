@@ -22,7 +22,9 @@ async function ensureSlots(now = new Date()) {
       start.setHours(fh, fm || 0, 0, 0);
       const close = new Date(day);
       close.setHours(th, tm || 0, 0, 0);
-      for (let t = start.getTime(); t < close.getTime(); t += config.rules.granularityMin * 60000) {
+      const step = config.rules.granularityMin * 60000;
+      // 必须整格落在打烊时间之内：如 22:10 打烊时不能再生成 22:00~22:30 这一格
+      for (let t = start.getTime(); t + step <= close.getTime(); t += step) {
         const s = new Date(t);
         const e = new Date(t + config.rules.granularityMin * 60000);
         values.push([v.id, fmt(s), fmt(e)]);

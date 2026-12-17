@@ -1,36 +1,24 @@
 <view class="page" wx:if="{{credit}}">
   <!-- 我的：用户信息 + 预约概览入口 -->
-  <view class="card me-head">
-    <view class="me-avatar">{{user.name[0]}}</view>
-    <view class="me-info">
-      <view class="me-name">{{user.name}}</view>
-      <view class="muted">{{user.student_no}} · 学生</view>
-    </view>
-    <view class="me-score">
-      <view class="ms-num {{credit.credit_score < 60 ? 'low' : ''}}">{{credit.credit_score}}</view>
-      <view class="ms-lbl">信用分</view>
-    </view>
-  </view>
-
-  <!-- 演示用账号切换：答辩时不用改代码就能换身份看不同数据 -->
-  <view class="card acct-card">
-    <view class="acct-head">
-      <view class="title">切换账号</view>
-      <view class="muted">演示环境 · 3 个内置学生账号</view>
-    </view>
-    <view class="acct {{item.active ? 'on' : ''}}" wx:for="{{accounts}}" wx:key="student_no"
-          data-no="{{item.student_no}}" bindtap="switchAccount">
-      <view class="acct-avatar">{{item.name[0]}}</view>
-      <view class="acct-info">
-        <view class="acct-name">
-          {{item.name}}
-          <text class="tag {{item.active ? 'ok' : ''}}">{{item.label}}</text>
-        </view>
-        <view class="muted acct-no">{{item.student_no}}</view>
-        <view class="muted acct-desc">{{item.desc}}</view>
+  <view class="card me-card">
+    <view class="me-head">
+      <view class="me-avatar">{{user.name[0]}}</view>
+      <view class="me-info">
+        <view class="me-name">{{user.name}}</view>
+        <view class="muted">{{user.student_no}} · 学生</view>
       </view>
-      <view class="acct-cur" wx:if="{{item.active}}">当前</view>
-      <view class="acct-go" wx:else>切换</view>
+      <view class="me-score">
+        <view class="ms-num {{credit.credit_score < rules.creditFloor ? 'low' : ''}}">{{credit.credit_score}}</view>
+        <view class="ms-lbl">信用分</view>
+      </view>
+    </view>
+    <!-- 演示用账号切换：点开底部账号面板再选，不再把三个账号平铺占满一屏 -->
+    <view class="me-switch" bindtap="openPicker">
+      <view class="me-switch-main">
+        <text class="me-switch-title">切换账号</text>
+        <text class="muted me-switch-sub">演示环境 · 3 个内置学生账号</text>
+      </view>
+      <text class="me-switch-arrow">›</text>
     </view>
   </view>
 
@@ -51,10 +39,10 @@
 
   <view class="card score-card">
     <view class="muted">当前信用分</view>
-    <view class="big {{credit.credit_score < 60 ? 'low' : ''}}">{{credit.credit_score}}</view>
-    <view class="muted">满 100 分制 · 低于 60 分不可预约（C-07）</view>
+    <view class="big {{credit.credit_score < rules.creditFloor ? 'low' : ''}}">{{credit.credit_score}}</view>
+    <view class="muted">满 100 分制 · 低于 {{rules.creditFloor}} 分不可预约（C-07）</view>
     <view class="tags">
-      <text class="tag {{credit.no_show_count >= 2 ? 'err' : 'ok'}}">爽约 {{credit.no_show_count}} 次{{credit.no_show_count >= 2 ? '，已达停权线' : ''}}</text>
+      <text class="tag {{credit.no_show_count >= rules.noShowLimit ? 'err' : 'ok'}}">爽约 {{credit.no_show_count}} 次{{credit.no_show_count >= rules.noShowLimit ? '，已达停权线' : ''}}</text>
       <text class="tag {{suspended ? 'err' : 'ok'}}" wx:if="{{suspended}}">停权中，剩 {{suspendLeft}}</text>
       <text class="tag ok" wx:else>可正常预约</text>
     </view>
@@ -63,7 +51,7 @@
   <view class="card">
     <view class="title">信用规则（规则卡 C-06）</view>
     <view class="rule muted">· 超时未签到：记 1 次爽约，信用 -10</view>
-    <view class="rule muted">· 累计 2 次爽约：停权 14 天</view>
+    <view class="rule muted">· 累计 {{rules.noShowLimit}} 次爽约：停权 {{rules.suspendDays}} 天</view>
     <view class="rule muted">· 按时使用完毕：信用 +2</view>
     <view class="rule muted">· 申诉通过：回滚扣分并消除爽约计数</view>
   </view>
@@ -82,3 +70,14 @@
 
   <view class="foot-space"></view>
 </view>
+
+<!-- 兜底：拿不到登录态/数据时不再白屏，给出原因和重试入口 -->
+<view class="page" wx:else>
+  <view class="card" style="margin-top: 120rpx; padding: 48rpx 32rpx; text-align: center;">
+    <view class="title">暂时没能加载账号信息</view>
+    <view class="muted" style="margin: 16rpx 0 32rpx;">{{loadError || '正在登录…'}}</view>
+    <view class="tag ok" style="display: inline-block; padding: 16rpx 48rpx;" bindtap="retry">重新登录</view>
+  </view>
+</view>
+
+<account-picker visible="{{pickerShow}}" bind:close="closePicker" bind:switched="onSwitched" />

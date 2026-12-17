@@ -1,0 +1,30 @@
+<view class="ap-root">
+  <view class="ap-mask {{visible ? 'show' : ''}}" bindtap="close"></view>
+  <view class="ap-panel {{visible ? 'show' : ''}}" catchtap="noop">
+    <view class="ap-head">
+      <view class="ap-title">切换账号</view>
+      <view class="ap-sub">演示环境 · 选择后自动重新登录</view>
+    </view>
+
+    <view class="ap-list">
+      <view class="ap-row {{item.active ? 'on' : ''}}" wx:for="{{accounts}}" wx:key="student_no"
+            data-index="{{index}}" bindtap="onPick">
+        <view class="ap-avatar">{{item.name[0]}}</view>
+        <view class="ap-info">
+          <view class="ap-name-line">
+            <text class="ap-name">{{item.name}}</text>
+            <text class="ap-tag">{{item.label}}</text>
+          </view>
+          <view class="ap-no">{{item.student_no}}</view>
+          <view class="ap-desc">{{item.desc}}</view>
+        </view>
+        <view class="ap-state">
+          <view class="ap-check {{item.active ? 'on' : ''}}" wx:if="{{item.active}}">✓</view>
+          <view class="ap-loading" wx:elif="{{busyNo === item.student_no}}">…</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="ap-cancel" bindtap="close">取消</view>
+  </view>
+</view>

@@ -64,6 +64,8 @@ const chart = computed(() => {
 });
 
 const utilMax = computed(() => Math.max(1, ...(data.value.utilization || []).map((r) => r.rate || 0)));
+/** 切片粒度随规则参数扰动同步展示，避免页面写死 30 分钟与后台实际参数不一致 */
+const granularity = computed(() => (data.value.params && data.value.params.granularityMin) || 30);
 
 function go(path) { if (path) router.push(path); }
 </script>
@@ -122,7 +124,7 @@ function go(path) { if (path) router.push(path); }
     <!-- 利用率 -->
     <div class="page-card">
       <h3 class="page-title">今日场地利用率</h3>
-      <p class="page-sub" style="margin-top:-12px">利用率 = 已占用时隙 ÷ 当日开放时隙（30 分钟一片，维护窗口已排除）。</p>
+      <p class="page-sub" style="margin-top:-12px">利用率 = 已占用时隙 ÷ 当日开放时隙（{{ granularity }} 分钟一片，维护窗口已排除）。</p>
       <div class="util" v-if="(data.utilization || []).length">
         <div class="util-row" v-for="u in data.utilization" :key="u.name">
           <div class="util-top">

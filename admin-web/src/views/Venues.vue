@@ -40,9 +40,14 @@ const filtered = computed(() => {
   return venues.value.filter((v) => {
     if (kw && ![v.code, v.name, v.location].some((x) => String(x || '').toLowerCase().includes(kw))) return false;
     if (typeFilter.value && v.type !== typeFilter.value) return false;
+    // 三个状态互斥：维护中的场地不再同时出现在「开放中」，「已关闭」也不混入维护中
     if (statusFilter.value === 'maintenance') {
       if (!v.in_maintenance) return false;
-    } else if (statusFilter.value && v.status !== statusFilter.value) return false;
+    } else if (statusFilter.value === 'open') {
+      if (v.status !== 'open' || v.in_maintenance) return false;
+    } else if (statusFilter.value === 'closed') {
+      if (v.status !== 'closed' || v.in_maintenance) return false;
+    }
     if (approvalFilter.value && String(v.need_approval) !== approvalFilter.value) return false;
     return true;
   });
@@ -181,26 +186,84 @@ async function openCheckinCode(row, offset = 0) {
   qrLoading.value = false;
 }
 
-/** 下载二维码图片（SVG，可直接打印贴场地；答辩时也能当"现场码"投屏）。 */
-function downloadQr() {
-  const svg = qrSvg.value;
-  if (!svg) return;
-  const full = svg.startsWith('<?xml') ? svg : `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`;
-  const blob = new Blob([full], { type: 'image/svg+xml;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `签到码-${qrVenue.value?.code || 'venue'}-${qrDate.value}-${qrCode.value}.svg`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+/**
+ * 下载二维码图片：直接按二维码矩阵画 canvas 导出 PNG。
+ * 不走 SVG 转图片：createSvgTag 生成的是无宽高的 viewBox SVG，作为 <img> 加载再 drawImage
+ * 体积/尺寸不可控，导出的图容易发虚甚至空白，扫描端识别不了。
+ * 矩阵直绘白底黑码 + 4 格静区，整数倍像素放大，任何扫码器/开发者工具都能识别。
+ */
+async function downloadQr() {
+  const code = qrCode.value;
+  if (!code) return;
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(code);
+    qr.make();
+    const count = qr.getModuleCount();
+    const quiet = 4;
+    const total = count + quiet * 2;
+    const scale = Math.max(4, Math.floor(640 / total));
+    const size = total * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+      }
+    }
+    const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!pngBlob) throw new Error('toBlob failed');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(pngBlob);
+    a.download = `签到码-${qrVenue.value?.code || 'venue'}-${qrDate.value}-${code}.png`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    ElMessage.success('已下载 PNG，可在开发者工具「选择二维码图片」中直接选中');
+  } catch (e) {
+    ElMessage.error('二维码图片导出失败，请改用「复制签到码」或手动输入 8 位码');
+  }
 }
 
+/**
+ * 复制签到码：线上是 http://IP 部署，不是 HTTPS 安全上下文，
+ * Chrome 会禁用 navigator.clipboard（报"当前浏览器不允许自动复制"），
+ * 这里降级到隐藏 textarea + execCommand('copy')，http 下也能复制。
+ */
 async function copyCode() {
-  try {
-    await navigator.clipboard.writeText(qrCode.value);
-    ElMessage.success('签到码已复制');
-  } catch (e) {
-    ElMessage.warning('当前浏览器不允许自动复制，请手动选中');
+  const text = qrCode.value;
+  if (!text) return;
+  // 首选：安全上下文下的 Clipboard API（https 或 localhost）
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ElMessage.success('签到码已复制');
+      return;
+    } catch (e) { /* 继续走降级方案 */ }
   }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'readonly');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok) {
+      ElMessage.success('签到码已复制');
+      return;
+    }
+  } catch (e) { /* 落到手动选中提示 */ }
+  ElMessage.warning(`浏览器限制，请手动选中上方 ${text} 后按 Ctrl+C`);
 }
 
 async function uploadImage({ file, row }) {  const fd = new FormData();
@@ -296,7 +359,9 @@ async function uploadImage({ file, row }) {  const fd = new FormData();
           </div>
         </template>
       </el-table-column>
-      <el-table-column v-if="isAdmin" label="操作" width="318" fixed="right">
+      <!-- 不要 fixed="right"：Element Plus 的固定列在宽屏也会画出右侧分隔阴影线，
+           看起来像状态列与操作列之间多了一根无关竖线；去掉后按表格宽度正常横向滚动即可。 -->
+      <el-table-column v-if="isAdmin" label="操作" width="306">
         <template #default="{ row }">
           <el-button size="small" @click="toggleStatus(row)">{{ row.status === 'open' ? '关闭' : '开放' }}</el-button>
           <el-button size="small" @click="openMaintenance(row)">维护</el-button>
@@ -377,12 +442,13 @@ async function uploadImage({ file, row }) {  const fd = new FormData();
       <div class="qr-meta">{{ qrVenue?.code }} · {{ qrDate }} · 隔日自动失效</div>
       <p class="qr-tip">
         这张码是系统按「场地 + 日期 + 密钥」自动算出来的，不需要另外做图，也不用手工登记。<br />
-        学生走小程序「我的预约 → 场馆签到 → 扫码」即核销；扫不了就把上面的 8 位码填进输入框。<br />
-        答辩现场扫不了码属正常（本地无 HTTPS 域名），用「复制签到码 + 手动输入」效果完全一致。
+        <b>模拟器扫码</b>：点「扫码」→ 选中本弹窗下载的 PNG 文件即可；<br />
+        <b>真机扫码</b>：手机直接对着本弹窗里的二维码扫（需先在小程序右上角 ··· 打开调试）；<br />
+        扫不了就点「复制签到码」，在小程序里点「粘贴」或手输 8 位码，效果完全一致。
       </p>
       <div class="qr-ops">
         <el-button size="small" @click="copyCode">复制签到码</el-button>
-        <el-button size="small" type="primary" plain @click="downloadQr">下载二维码(SVG)</el-button>
+        <el-button size="small" type="primary" plain @click="downloadQr">下载二维码(PNG)</el-button>
       </div>
     </div>
   </el-dialog>
@@ -425,6 +491,7 @@ async function uploadImage({ file, row }) {  const fd = new FormData();
 .qr-code-text {
   font-size: 22px; font-weight: 800; letter-spacing: 3px; color: #1B2130;
   font-variant-numeric: tabular-nums;
+  user-select: text; -webkit-user-select: text; cursor: text;
 }
 .qr-meta { font-size: 12.5px; color: #8B93A5; margin-top: 6px; }
 .qr-tip {

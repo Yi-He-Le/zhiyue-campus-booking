@@ -11,14 +11,20 @@ async function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return next(new BizError(1002, '未登录或登录已过期'));
+  let payload;
   try {
-    const payload = jwt.verify(token, config.jwtSecret);
+    payload = jwt.verify(token, config.jwtSecret);
+  } catch (e) {
+    // 只有验签/过期失败才归为 1002，避免把后面的数据库异常也误报成"登录过期"
+    return next(new BizError(1002, '未登录或登录已过期'));
+  }
+  try {
     const [rows] = await pool.query('SELECT id, student_no, name, role, credit_score, no_show_count, suspended_until FROM users WHERE id = ?', [payload.id]);
-    if (!rows.length) return next(new BizError(1002, '账号不存在'));
+    if (!rows.length) return next(new BizError(1002, '账号不存在，请重新登录'));
     req.user = rows[0];
     next();
   } catch (e) {
-    next(new BizError(1002, '未登录或登录已过期'));
+    next(e);
   }
 }
 

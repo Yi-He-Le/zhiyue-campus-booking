@@ -1,12 +1,7 @@
 /**
  * 演示账号清单（仅演示环境使用）。
- *
- * 为什么放在小程序里而不是后端接口返回：
- *   1) 后端不应该把密码吐给任何客户端，哪怕演示环境；
- *   2) 演示账号是"内置体验入口"，和 seed 数据一起固化，跟着代码走；
- *   3) 答辩时换账号不需要改后端、不需要重新发版。
- *
- * 正式版应删除本文件，改用 wx.login + code2session 换发 token。
+ * 注意：这里只放"入口信息"，不要再写死信用分/预约条数——
+ * 那些会随业务变化，写死就会出现「账号卡片写 100、实际页面显示 90」的不一致。
  */
 const ACCOUNTS = [
   {
@@ -14,7 +9,6 @@ const ACCOUNTS = [
     password: 'demo123',
     name: '何佳乐',
     label: '主演示号',
-    role_label: '学生 · 信用 100 · 31 条记录',
     desc: '既有历史单也有进行中的单，适合演示完整闭环',
   },
   {
@@ -22,16 +16,14 @@ const ACCOUNTS = [
     password: 'demo123',
     name: '同学甲',
     label: '第二演示号',
-    role_label: '学生 · 信用 94 · 待审批/爽约齐全',
-    desc: '有一单待审批、一单爽约、一单使用中，适合演示审批与申诉',
+    desc: '带待审批、爽约与申诉等场景，适合演示审批与申诉',
   },
   {
     student_no: '2024000000044',
     password: 'demo123',
     name: '同学乙',
-    label: '停权号',
-    role_label: '学生 · 信用 80 · 停权中',
-    desc: '爽约 2 次已停权，适合演示"停权用户下单被拒"',
+    label: '停权演示',
+    desc: '爽约次数已达停权线，适合演示停权用户下单被拒',
   },
 ];
 
@@ -47,7 +39,7 @@ function setCurrent(studentNo) {
   wx.setStorageSync(KEY, studentNo);
 }
 
-/** 带「当前」标记的列表，直接给 actionSheet/页面用。 */
+/** 带「当前」标记的列表，给账号切换面板用。 */
 function list() {
   const cur = (wx.getStorageSync(KEY) || ACCOUNTS[0].student_no);
   return ACCOUNTS.map((a) => ({ ...a, active: a.student_no === cur }));

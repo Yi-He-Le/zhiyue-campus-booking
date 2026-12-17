@@ -38,6 +38,16 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   if (err instanceof BizError) {
     return res.json({ code: err.code, message: err.message, data: err.extra });
   }
+  // 上传相关：文件头不是图片（storage 抛 bizCode）/ 超过大小限制（MulterError）
+  if (err && err.bizCode) {
+    return res.json({ code: err.bizCode, message: err.message || '文件不符合要求', data: null });
+  }
+  if (err && err.name === 'MulterError') {
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? `图片不能超过 ${config.storage.maxImageMB}MB`
+      : '上传文件不符合要求（请使用字段名 photo / image 上传单张 jpg/png/webp）';
+    return res.json({ code: 1001, message, data: null });
+  }
   console.error('[unexpected]', err);
   return res.status(500).json({ code: 500, message: '服务器内部错误', data: null });
 }

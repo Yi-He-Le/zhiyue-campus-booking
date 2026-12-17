@@ -127,7 +127,7 @@ function canCancel(b) {
       <el-table-column prop="booking_no" label="单号" min-width="170">
         <template #default="{ row }"><span class="mono small">{{ row.booking_no }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="120">
         <template #default="{ row }">
           <el-button v-if="canCancel(row)" size="small" @click="cancel(row)">取消</el-button>
           <span v-else class="none">—</span>

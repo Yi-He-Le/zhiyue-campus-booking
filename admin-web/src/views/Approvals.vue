@@ -10,6 +10,7 @@ const pending = ref([]);
 const appeals = ref([]);
 const logs = ref([]);
 const loading = ref(false);
+const rules = ref({ noShowLimit: 2, suspendDays: 14 });
 
 const keyword = ref('');
 const page = ref(1);
@@ -18,14 +19,16 @@ const pageSize = 8;
 async function load() {
   loading.value = true;
   try {
-    const [p, a, l] = await Promise.all([
+    const [p, a, l, r] = await Promise.all([
       api.get('/admin/bookings?status=PENDING'),
       api.get('/admin/appeals'),
       api.get('/admin/logs'),
+      api.get('/admin/rules'),
     ]);
     pending.value = p || [];
     appeals.value = a || [];
     logs.value = l || [];
+    if (r && r.params) rules.value = r.params;
   } catch (e) {
     ElMessage.error(e.message || '加载失败');
   } finally {
@@ -111,7 +114,7 @@ const dialogTip = computed(() => {
       : '驳回后该单转为「已驳回」，释放占用的时隙，申请人可重新预约其他时段。';
   }
   return d.decision === 'approve'
-    ? '通过后系统会回滚该单造成的一次爽约：信用分 +5，爽约计数 -1，已停权的自动解除。'
+    ? `通过后系统会回滚该单造成的一次爽约：信用分 +10、爽约计数 -1、信用记录同步留痕${rules.value.noShowLimit ? `（累计 ${rules.value.noShowLimit} 次停权 ${rules.value.suspendDays} 天）` : ''}，已停权的自动解除。`
     : '驳回后维持原爽约记录与扣分，申诉状态转为「已驳回」并通知申诉人。';
 });
 
@@ -243,7 +246,7 @@ async function confirm() {
           <span v-else class="muted">手动</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="158" fixed="right">
+      <el-table-column label="操作" width="158">
         <template #default="{ row }">
           <el-button size="small" type="primary" @click="open(row, 'booking', 'approve')">通过</el-button>
           <el-button size="small" @click="open(row, 'booking', 'reject')">驳回</el-button>
@@ -279,7 +282,7 @@ async function confirm() {
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="158" fixed="right">
+      <el-table-column label="操作" width="158">
         <template #default="{ row }">
           <template v-if="row.status === 'PENDING'">
             <el-button size="small" type="primary" @click="open(row, 'appeal', 'approve')">通过</el-button>
@@ -311,9 +314,9 @@ async function confirm() {
       <div class="rules-title">本站审批口径</div>
       <ul>
         <li><b>何时进入待审</b>　场地标记「需人工审批」（<code>need_approval = 1</code>），或规则外的申请被异常拦截；其余申请按规则内自动通过。</li>
-        <li><b>超时兜底</b>　待审单超过 24 小时未处理，由定时任务自动取消，并写入操作日志（<code>auto_cancel_pending</code>），避免占用时隙悬空。</li>
+        <li><b>超时兜底</b>　待审单在预约开场时仍未处理，由定时任务自动取消并写入操作日志（<code>auto_cancel_pending</code>），避免占用时隙悬空；已开场的单不可再审批。</li>
         <li><b>驳回留痕</b>　驳回必须填写原因，原因同时写入预约单的取消原因与操作日志；申请人可在小程序「我的预约」看到该原因。</li>
-        <li><b>申诉回滚</b>　申诉通过会对该单做一次反向记账：信用分 +5、爽约计数 −1，若已停权则立即解除，全过程可在「信用流水」页追溯。</li>
+        <li><b>申诉回滚</b>　申诉通过会对该单做一次反向记账：信用分 +10、爽约计数 −1，若已停权则立即解除，全过程可在「信用流水」页追溯。</li>
       </ul>
     </div>
   </div>

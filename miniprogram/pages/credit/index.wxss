@@ -59,3 +59,14 @@
 
 /* tabBar 为 fixed 定位不占文档流，尾部需留出等高空白，避免最后一块内容被遮住 */
 .foot-space { height: calc(160rpx + env(safe-area-inset-bottom)); }
+
+/* 账号切换入口：头部卡片底部一行，点开底部账号面板 */
+.me-card { padding-bottom: 20rpx; }
+.me-switch {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 24rpx; padding-top: 22rpx; border-top: 2rpx solid #F5F0E8;
+}
+.me-switch-main { display: flex; flex-direction: column; gap: 4rpx; }
+.me-switch-title { font-size: 30rpx; font-weight: 600; color: #26221C; }
+.me-switch-sub { font-size: 22rpx; }
+.me-switch-arrow { font-size: 44rpx; color: #B9AE9E; line-height: 1; }

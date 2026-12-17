@@ -49,7 +49,7 @@ async function login() {
         <li>AI 找位助手只做语言翻译，可用性一律走确定性 SQL</li>
       </ul>
       <div class="stats">
-        <div class="st"><b>3</b><span>在管场地</span></div>
+        <div class="st"><b>7</b><span>在管场地</span></div>
         <div class="st"><b>30</b><span>分钟切片</span></div>
         <div class="st"><b>5</b><span>天预约窗口</span></div>
       </div>

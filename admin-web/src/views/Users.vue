@@ -35,7 +35,9 @@ onMounted(load);
 
 /* ---------- 概览 ---------- */
 const countByRole = (r) => users.value.filter((u) => u.role === r).length;
-const suspended = computed(() => users.value.filter((u) => u.suspended_until));
+/** 停权必须看时间是否还没过期：suspended_until 是历史时间时用户已恢复下单资格 */
+const activeSusp = (u) => !!u.suspended_until && new Date(String(u.suspended_until).replace(' ', 'T')) > new Date();
+const suspended = computed(() => users.value.filter(activeSusp));
 const lowCredit = computed(() => users.value.filter((u) => (u.credit_score ?? 100) < 90));
 
 /* ---------- 筛选 ---------- */
@@ -184,7 +186,7 @@ async function unsuspend(u) {
       </el-table-column>
       <el-table-column label="停权" width="190">
         <template #default="{ row }">
-          <template v-if="row.suspended_until">
+          <template v-if="activeSusp(row)">
             <el-tag type="danger" size="small" effect="light">至 {{ fmtDay(row.suspended_until) }}</el-tag>
           </template>
           <el-tag v-else type="success" size="small" effect="plain">正常</el-tag>
@@ -193,9 +195,9 @@ async function unsuspend(u) {
       <el-table-column label="注册时间" width="120">
         <template #default="{ row }"><span class="muted">{{ fmtDay(row.created_at) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" width="116" fixed="right">
+      <el-table-column label="操作" width="116">
         <template #default="{ row }">
-          <el-button v-if="row.suspended_until" size="small" @click="unsuspend(row)">解除停权</el-button>
+          <el-button v-if="activeSusp(row)" size="small" @click="unsuspend(row)">解除停权</el-button>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
@@ -219,7 +221,7 @@ async function unsuspend(u) {
     </div>
 
     <p class="foot-note">
-      注：信用分满分 100，爽约一次 −5，申诉通过 +5 回滚；低于 90 分在表格中标红提示。
+      注：信用分满分 100，爽约一次 −10，申诉通过 +10 回滚；低于 90 分在表格中标红提示。
       <span v-if="lowCredit.length">当前有 {{ lowCredit.length }} 人低于 90 分。</span>
     </p>
   </div>

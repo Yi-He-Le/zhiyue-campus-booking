@@ -1,0 +1,54 @@
+.ap-root { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 999; pointer-events: none; }
+.ap-mask {
+  position: absolute; inset: 0; background: rgba(28, 24, 20, .45);
+  opacity: 0; transition: opacity .2s ease; pointer-events: none;
+}
+.ap-mask.show { opacity: 1; pointer-events: auto; }
+
+.ap-panel {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: #FFFDF9; border-radius: 36rpx 36rpx 0 0;
+  padding: 32rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  transform: translateY(100%); transition: transform .24s ease;
+  pointer-events: auto; box-sizing: border-box;
+}
+.ap-panel.show { transform: translateY(0); }
+
+.ap-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 8rpx 8rpx; }
+.ap-title { font-size: 34rpx; font-weight: 700; color: #26221C; }
+.ap-sub { font-size: 22rpx; color: #9A8F80; }
+
+.ap-list { margin-top: 16rpx; }
+.ap-row {
+  display: flex; align-items: center; gap: 20rpx;
+  padding: 24rpx 20rpx; border-radius: 22rpx; margin-top: 14rpx;
+  background: #FAF7F2; border: 2rpx solid transparent;
+}
+.ap-row.on { background: #F0F6F2; border-color: #2E5B4F; }
+.ap-avatar {
+  width: 84rpx; height: 84rpx; border-radius: 50%; flex: 0 0 84rpx;
+  background: linear-gradient(145deg, #A05A2C, #7C3F18); color: #FFF8F0;
+  font-size: 34rpx; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.ap-row.on .ap-avatar { background: linear-gradient(145deg, #3A6E60, #2E5B4F); }
+.ap-info { flex: 1; min-width: 0; }
+.ap-name-line { display: flex; align-items: center; gap: 10rpx; }
+.ap-name { font-size: 31rpx; font-weight: 600; color: #26221C; }
+.ap-tag {
+  font-size: 20rpx; padding: 2rpx 12rpx; border-radius: 999rpx;
+  background: #EFE7DA; color: #7C3F18; line-height: 1.5;
+}
+.ap-row.on .ap-tag { background: #DCEBE4; color: #2E5B4F; }
+.ap-no { font-size: 23rpx; color: #9A8F80; margin-top: 4rpx; font-variant-numeric: tabular-nums; }
+.ap-desc { font-size: 23rpx; color: #8A7E6E; margin-top: 4rpx; line-height: 1.45; }
+.ap-state { flex: 0 0 48rpx; display: flex; justify-content: center; }
+.ap-check {
+  width: 44rpx; height: 44rpx; border-radius: 50%; background: #2E5B4F; color: #FFFDF9;
+  font-size: 26rpx; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+.ap-loading { color: #A05A2C; font-weight: 700; font-size: 30rpx; }
+
+.ap-cancel {
+  margin-top: 24rpx; height: 92rpx; line-height: 92rpx; text-align: center;
+  font-size: 30rpx; color: #6B5E4E; background: #F5F0E8; border-radius: 999rpx;
+}

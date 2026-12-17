@@ -1,8 +1,8 @@
 <view class="page">
   <view class="card">
     <view class="title">{{venueName}}</view>
-    <view class="muted">{{date}} · 容纳 {{capacity}} 人 · {{approval ? '需管理员审批' : '即约即用'}} · 30 分钟/格</view>
-    <view class="muted rule-line">规则卡：单次最长 2.5 小时；相邻时段允许紧邻；提前 5 天</view>
+    <view class="muted">{{date}} · 容纳 {{capacity}} 人 · {{approval ? '需管理员审批' : '即约即用'}} · 每格 {{rules.granularityMin}} 分钟</view>
+    <view class="muted rule-line">规则卡：单次最长 {{rules.maxHours}} 小时；相邻时段允许紧邻；提前 {{rules.advanceDays}} 天</view>
   </view>
 
   <view class="card" wx:if="{{maintenance.length}}">

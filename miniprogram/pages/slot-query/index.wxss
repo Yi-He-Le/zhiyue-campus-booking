@@ -100,7 +100,8 @@
 .venue { display: flex; align-items: stretch; padding: 18rpx; }
 .v-cover {
   width: 208rpx; height: 208rpx; border-radius: 16rpx;
-  flex: 0 0 208rpx; background: #F1EBE1;
+  flex: 0 0 208rpx; background-color: #F1EBE1;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
 }
 .v-main { flex: 1; min-width: 0; margin-left: 22rpx; display: flex; flex-direction: column; justify-content: center; }
 .v-top { display: flex; justify-content: space-between; align-items: center; }

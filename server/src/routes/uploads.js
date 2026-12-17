@@ -39,7 +39,12 @@ router.post('/uploads/checkin-photo', upload.single('photo'), async (req, res, n
     if (b.status !== 'CHECKED_IN') throw new BizError(3008, '仅在签到后可上传现场照片');
 
     const { url } = await storage.saveImage(req.file.buffer, req.file.mimetype, 'checkin-photo');
-    await pool.query('UPDATE bookings SET checkin_photo_url = ? WHERE id = ?', [url, bookingId]);
+    // 条件更新：上传期间若已提前结束/到点完成，不再把状态已变的单补上照片
+    const [upd] = await pool.query(
+      "UPDATE bookings SET checkin_photo_url = ? WHERE id = ? AND status = 'CHECKED_IN'",
+      [url, bookingId]
+    );
+    if (!upd.affectedRows) throw new BizError(3008, '仅在签到后可上传现场照片');
     ok(res, { booking_id: bookingId, photo_url: url }, '签到照片已保存');
   } catch (e) { next(e); }
 });

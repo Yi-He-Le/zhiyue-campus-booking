@@ -18,17 +18,19 @@ module.exports = {
   checkinSecret: process.env.CHECKIN_SECRET || 'dev-checkin-secret',
 
   // ---- 业务规则卡（何佳乐 / 158 组差异化取值）----
+  // 默认值即规则卡取值；同时支持用环境变量覆盖（RULE_*），答辩"参数扰动"时
+  // 改 server/.env 里的 RULE_* 并重启服务即可，不用改代码（不配则用默认值）。
   rules: {
-    granularityMin: 30,     // C-01 最小预约粒度 30 分钟
-    maxHours: 2.5,          // C-02 单次最长时长 2.5 小时
-    adjacentAllowed: true,  // C-03 相邻时段允许紧邻（半开区间 [start,end)）
-    advanceDays: 5,         // C-04 提前预约窗口 5 天（含今天）
-    autoReleaseMin: 10,     // C-05 未签到自动释放 10 分钟
-    noShowLimit: 2,         // C-06 爽约 2 次触发停权
-    suspendDays: 14,        // C-06 停权时长 14 天
-    creditFloor: 60,        // 自设约束 C-07：信用分低于 60 不可下单
-    dayOpen: '08:00',       // 场地默认开放起（venues 表可逐场地覆盖）
-    dayClose: '22:00',
+    granularityMin: Number(process.env.RULE_GRANULARITY_MIN || 30), // C-01 最小预约粒度 30 分钟
+    maxHours: Number(process.env.RULE_MAX_HOURS || 2.5),            // C-02 单次最长时长 2.5 小时
+    adjacentAllowed: true,                                          // C-03 相邻时段允许紧邻（半开区间 [start,end)）
+    advanceDays: Number(process.env.RULE_ADVANCE_DAYS || 5),        // C-04 提前预约窗口 5 天（含今天）
+    autoReleaseMin: Number(process.env.RULE_AUTO_RELEASE_MIN || 10), // C-05 未签到自动释放 10 分钟
+    noShowLimit: Number(process.env.RULE_NO_SHOW_LIMIT || 2),       // C-06 爽约 2 次触发停权
+    suspendDays: Number(process.env.RULE_SUSPEND_DAYS || 14),       // C-06 停权时长 14 天
+    creditFloor: Number(process.env.RULE_CREDIT_FLOOR || 60),       // 自设约束 C-07：信用分低于 60 不可下单
+    dayOpen: process.env.RULE_DAY_OPEN || '08:00',                  // 场地默认开放起（venues 表可逐场地覆盖）
+    dayClose: process.env.RULE_DAY_CLOSE || '22:00',
   },
 
   // ---- 对象存储（作业三任务 6：签到照片、场地图片，二进制不进数据库）----

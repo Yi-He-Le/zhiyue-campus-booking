@@ -90,7 +90,7 @@ function isFuture(t) { return new Date(String(t).replace(' ', 'T')) >= new Date(
 
   <div class="page-card">
     <h3 class="page-title">场地开放时段</h3>
-    <p class="page-sub">每个场地可单独设定每日开放区间；时隙切片在区间内按 30 分钟生成，落在维护窗口内的片会被自动排除。</p>
+    <p class="page-sub">每个场地可单独设定每日开放区间；时隙切片在区间内按 {{ params.granularityMin || 30 }} 分钟生成，落在维护窗口内的片会被自动排除。</p>
     <el-table :data="venues" v-loading="loading">
       <el-table-column prop="code" label="编号" width="110" />
       <el-table-column prop="name" label="场地" min-width="180" />
@@ -115,7 +115,7 @@ function isFuture(t) { return new Date(String(t).replace(' ', 'T')) >= new Date(
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column label="操作" width="150">
         <template #default="{ row }">
           <template v-if="editing === row.id">
             <el-button size="small" type="primary" :loading="saving" @click="saveEdit(row)">保存</el-button>
@@ -145,7 +145,7 @@ function isFuture(t) { return new Date(String(t).replace(' ', 'T')) >= new Date(
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="120">
         <template #default="{ row }">
           <el-button size="small" @click="removeMaintenance(row)">取消维护</el-button>
         </template>

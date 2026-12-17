@@ -7,6 +7,7 @@ import { fmtDT, fmtAgo, fmtRange } from '../fmt';
 const rows = ref([]);
 const users = ref([]);
 const loading = ref(false);
+const rules = ref({ autoReleaseMin: 10, noShowLimit: 2, suspendDays: 14 });
 
 const keyword = ref('');
 const statusFilter = ref('all');
@@ -16,9 +17,14 @@ const pageSize = 8;
 async function load() {
   loading.value = true;
   try {
-    const [n, u] = await Promise.all([api.get('/admin/no-shows'), api.get('/admin/users')]);
+    const [n, u, r] = await Promise.all([
+      api.get('/admin/no-shows'),
+      api.get('/admin/users'),
+      api.get('/admin/rules'),
+    ]);
     rows.value = n || [];
     users.value = u || [];
+    if (r && r.params) rules.value = r.params;
   } catch (e) {
     ElMessage.error(e.message || '加载失败');
   } finally {
@@ -35,9 +41,11 @@ const userByNo = computed(() => {
 });
 
 /* ---------- 概览（口径：一次爽约 = 一条 NO_SHOW 单） ---------- */
-const suspendedUsers = computed(() => users.value.filter((u) => u.suspended_until));
+/** 停权必须未过期：suspended_until 是历史时间时用户已恢复正常 */
+const isSusp = (t) => !!t && new Date(String(t).replace(' ', 'T')) > new Date();
+const suspendedUsers = computed(() => users.value.filter((u) => isSusp(u.suspended_until)));
 const involvedUsers = computed(() => new Set(rows.value.map((r) => r.student_no)).size);
-const atRisk = computed(() => users.value.filter((u) => (u.no_show_count || 0) >= 1 && !u.suspended_until).length);
+const atRisk = computed(() => users.value.filter((u) => (u.no_show_count || 0) >= 1 && !isSusp(u.suspended_until)).length);
 
 const monthCount = computed(() => {
   const n = new Date();
@@ -56,8 +64,8 @@ const list = computed(() =>
       if (kw.value && ![r.booking_no, r.student_no, r.name].some((v) => String(v || '').toLowerCase().includes(kw.value))) {
         return false;
       }
-      if (statusFilter.value === 'suspended') return !!r.suspended_until;
-      if (statusFilter.value === 'normal') return !r.suspended_until;
+      if (statusFilter.value === 'suspended') return isSusp(r.suspended_until);
+      if (statusFilter.value === 'normal') return !isSusp(r.suspended_until);
       return true;
     })
     .slice()
@@ -102,7 +110,7 @@ async function unsuspend(row) {
       <div>
         <h3 class="page-title" style="margin: 0">爽约与停权</h3>
         <p class="page-sub" style="margin: 6px 0 0">
-          爽约记录由定时任务在签到截止后自动生成，每次扣信用分 5 分；同一用户累计 2 次进入停权期（14 天），停权期内不可下单。
+          爽约记录由定时任务在签到截止后自动生成，每次扣信用分 10 分；同一用户累计 {{ rules.noShowLimit }} 次进入停权期（{{ rules.suspendDays }} 天），停权期内不可下单。
         </p>
       </div>
       <el-button :loading="loading" @click="load">↻ 刷新</el-button>
@@ -131,11 +139,11 @@ async function unsuspend(row) {
     <div class="claim">
       <div class="claim-item">
         <span class="ic">规则</span>
-        <span>爽约判定：预约开始后 10 分钟内未签到（含未上传现场照片），系统释放时隙并记一次爽约，信用分 −5。</span>
+        <span>爽约判定：预约开始后 {{ rules.autoReleaseMin }} 分钟内未完成签到（现场照片为可选项，不影响判定），系统释放时隙并记一次爽约，信用分 −10。</span>
       </div>
       <div class="claim-item">
         <span class="ic">停权</span>
-        <span>累计 2 次爽约即停权 14 天，期间下单接口直接拒绝；申诉通过则自动回滚一次爽约并解除停权。</span>
+        <span>累计 {{ rules.noShowLimit }} 次爽约即停权 {{ rules.suspendDays }} 天，期间下单接口直接拒绝；申诉通过则自动回滚一次爽约并解除停权。</span>
       </div>
       <div class="claim-item" v-if="atRisk">
         <span class="ic hot">提示</span>
@@ -194,15 +202,15 @@ async function unsuspend(row) {
       </el-table-column>
       <el-table-column label="停权状态" width="196">
         <template #default="{ row }">
-          <el-tag v-if="row.suspended_until" type="danger" size="small" effect="light">
+          <el-tag v-if="isSusp(row.suspended_until)" type="danger" size="small" effect="light">
             停权至 {{ fmtDT(row.suspended_until) }}
           </el-tag>
           <el-tag v-else type="success" size="small" effect="plain">正常</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column label="操作" width="120">
         <template #default="{ row }">
-          <el-button v-if="row.suspended_until" size="small" :loading="unsuspending" @click="unsuspend(row)">
+          <el-button v-if="isSusp(row.suspended_until)" size="small" :loading="unsuspending" @click="unsuspend(row)">
             解除停权
           </el-button>
           <span v-else class="muted">—</span>

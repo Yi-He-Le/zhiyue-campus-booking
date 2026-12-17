@@ -9,6 +9,7 @@ const summary = ref({});
 const rows = ref([]);
 const trend = ref([]);
 const loading = ref(false);
+const params = ref({ granularityMin: 30, maxHours: 2.5 });
 
 function dayOffset(n) {
   const d = new Date();
@@ -27,6 +28,10 @@ async function load() {
   try {
     summary.value = (await api.get('/admin/stats/summary')) || {};
     rows.value = (await api.get(`/admin/stats/utilization?date=${date.value}`)) || [];
+    try {
+      const rule = await api.get('/admin/rules');
+      if (rule && rule.params) params.value = rule.params;
+    } catch (e) { /* 规则参数只用于文案展示，失败用默认值 */ }
 
     // 近 7 天趋势：并行取 7 个日期，口算合计（接口很轻，7 个请求可接受）
     const days = Array.from({ length: 7 }, (_, i) => dayOffset(6 - i));
@@ -100,7 +105,7 @@ const chart = computed(() => {
       <div>
         <h3 class="page-title" style="margin: 0">利用率统计</h3>
         <p class="page-sub" style="margin: 6px 0 0">
-          口径：利用率 = 活跃／已完结占用时隙数 ÷ 当日开放时隙数（30 分钟一片）；维护窗口不计入开放时隙。
+          口径：利用率 = 活跃／已完结占用时隙数 ÷ 当日开放时隙数（{{ params.granularityMin || 30 }} 分钟一片）；维护窗口不计入开放时隙。
         </p>
       </div>
       <div class="head-act">
@@ -232,7 +237,7 @@ const chart = computed(() => {
 
       <p class="foot-note" v-if="busiest">
         当日最繁忙场地：<b>{{ busiest.name }}</b>（{{ busiest.utilization_rate }}%）。
-        时隙按 30 分钟切片，可用时长 2.5 小时即 5 片；两单允许紧邻（前单 end 等于后单 start 不算冲突）。
+        时隙按 {{ params.granularityMin || 30 }} 分钟切片，单次最长 {{ params.maxHours || 2.5 }} 小时即 {{ Math.round(((params.maxHours || 2.5) * 60) / (params.granularityMin || 30)) }} 片；两单允许紧邻（前单 end 等于后单 start 不算冲突）。
       </p>
     </div>
   </div>

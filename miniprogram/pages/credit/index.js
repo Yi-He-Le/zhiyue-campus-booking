@@ -21,14 +21,41 @@ Page({
     suspended: false,
     suspendLeft: '',
     user: null,
-    counts: { done: 0, active: 0 },
+    counts: { done: 0, active: 0, total: 0 },
     accounts: [],
+    loadError: '',
+    pickerShow: false,
+    rules: { noShowLimit: 2, suspendDays: 14, creditFloor: 60 },
   },
 
   onShow() {
+    this.refresh();
+  },
+
+  /** 进页先确保有登录态，再拉数据；直接切到本页（没经过「找空档」）也能自愈。 */
+  async refresh() {
     const app = getApp();
-    this.setData({ user: app.globalData.user || null, accounts: accounts.list() });
-    this.load();
+    this.setData({ user: app.globalData.user || null, accounts: accounts.list(), loadError: '' });
+    try {
+      const user = await app.ensureLogin();
+      if (user) this.setData({ user });
+      // 同步最新信用分/账号信息，保证与「找空档」头部一致
+      const fresh = await app.refreshUser();
+      this.setData({ user: fresh });
+      try {
+        const r = await app.getRules();
+        if (r) this.setData({ rules: r });
+      } catch (e) { /* 默认值兜底 */ }
+    } catch (e) {
+      this.setData({ credit: null, loadError: e.message || '登录失败，请检查网络后重试' });
+      wx.showToast({ title: e.message || '登录失败', icon: 'none' });
+      return;
+    }
+    await this.load();
+  },
+
+  retry() {
+    this.refresh();
   },
 
   async load() {
@@ -56,6 +83,7 @@ Page({
       };
       this.setData({ counts });
     } catch (e) {
+      this.setData({ loadError: e.message || '加载失败，请稍后重试' });
       wx.showToast({ title: e.message || '加载失败', icon: 'none' });
     }
   },
@@ -64,36 +92,19 @@ Page({
     wx.switchTab({ url: '/pages/my-bookings/index' });
   },
 
-  /** 切换演示账号：重新登录后重载当前页所有数据（信用分、流水、预约统计都会变）。 */
-  switchAccount(e) {
-    const no = e.currentTarget.dataset.no;
-    const a = accounts.ACCOUNTS.find((x) => x.student_no === no);
-    if (!a) return;
-    if (a.active) {
-      wx.showToast({ title: '当前已是该账号', icon: 'none' });
-      return;
-    }
-    wx.showModal({
-      title: `切换到${a.name}`,
-      content: `${a.role_label}\n${a.desc}`,
-      confirmText: '切换',
-      success: async (r) => {
-        if (!r.confirm) return;
-        wx.showLoading({ title: '登录中', mask: true });
-        try {
-          const res = await api.post('/api/auth/login', { student_no: a.student_no, password: a.password });
-          getApp().setLogin(res.token, res.user);
-          accounts.setCurrent(a.student_no);
-          wx.hideLoading();
-          this.setData({ user: res.user, accounts: accounts.list(), credit: null, logs: [] });
-          await this.load();
-          wx.showToast({ title: `已切换为${res.user.name}`, icon: 'success' });
-        } catch (err) {
-          wx.hideLoading();
-          wx.showModal({ title: '切换失败', content: err.message || '请稍后重试', showCancel: false });
-        }
-      },
-    });
+  /** 打开底部账号切换面板（与其他 App 的切换账号交互一致，不再把三个账号平铺在页面里）。 */
+  openPicker() {
+    this.setData({ pickerShow: true });
+  },
+
+  closePicker() {
+    this.setData({ pickerShow: false });
+  },
+
+  /** 面板内已完成登录切换：整页重载（信用分、流水、预约统计都会变）。 */
+  onSwitched() {
+    this.setData({ credit: null, logs: [], counts: { done: 0, active: 0, total: 0 } });
+    this.refresh();
   },
 
   goVenues() {

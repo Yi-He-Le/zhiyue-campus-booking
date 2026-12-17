@@ -1,32 +1,38 @@
 <view class="page">
   <view class="card">
     <view class="title">场馆签到</view>
-    <view class="muted">开场后 10 分钟内完成签到（规则卡 C-05）；超时未签到，系统自动释放时段并记 1 次爽约。</view>
+    <view class="muted">开场后 {{rules.autoReleaseMin}} 分钟内完成签到（规则卡 C-05）；超时未签到，系统自动释放时段并记 1 次爽约。</view>
 
     <view class="steps">
-      <view class="step"><text class="n">1</text>管理端「场地与时段」→ 该场地「签到码」，弹出当日二维码和 8 位码</view>
-      <view class="step"><text class="n">2</text>现场贴的就是这张二维码；扫码自动带码，也可把 8 位码粘到下面</view>
-      <view class="step"><text class="n">3</text>点对应预约旁的「用此码签到」，服务端校验场地+日期，隔日作废</view>
+      <view class="step"><text class="n">1</text>管理端「场地与时段」→ 该场地「签到码」，弹出当日二维码和 8 位码（可复制或下载 PNG）</view>
+      <view class="step"><text class="n">2</text><text>扫码、粘贴、手输三选一：扫二维码自动填码，也可复制 8 位码点「粘贴」</text></view>
+      <view class="step"><text class="n">3</text>填好码后点「立即签到」，服务端校验场地+日期，隔日作废</view>
     </view>
 
     <view class="code-row">
-      <input class="code-input" value="{{code}}" maxlength="8" placeholder="输入 8 位签到码"
-             bindinput="onCode" confirm-type="done" />
+      <input class="code-input" value="{{code}}" maxlength="8" placeholder="8 位签到码"
+             bindinput="onCode" confirm-type="done" bindconfirm="checkinPrimary" />
+      <view class="code-mini" bindtap="pasteCode">粘贴</view>
       <view class="code-scan" bindtap="scanCode">扫码</view>
     </view>
-    <view class="muted tip" wx:if="{{code}}">已填入 {{code}}，下面点「用此码签到」即可</view>
+    <view class="muted tip" wx:if="{{code}}">已填入 {{code}}，点下方「立即签到」即可</view>
+
+    <view class="btn-main act {{signable.length ? '' : 'disabled'}}" bindtap="checkinPrimary">
+      立即签到{{signable.length === 1 ? ' · ' + signable[0].venue_name : ''}}
+    </view>
+    <view class="muted tip" wx:if="{{signable.length > 1}}">当前有 {{signable.length}} 张可签到预约，请在下方对应卡片上点「签到」</view>
   </view>
 
   <view class="card" wx:for="{{bookings}}" wx:key="id">
     <view class="b-name">{{item.venue_name}}</view>
     <view class="muted">{{item.start_at}} ~ {{item.end_at}}</view>
-    <view class="countdown" wx:if="{{item.remainSec > 0}}">签到倒计时 {{item.remainLabel || '10:00'}}</view>
+    <view class="countdown" wx:if="{{item.countLabel}}">{{item.countLabel}}</view>
     <view class="tag ok" wx:if="{{item.canCheckin}}">可签到</view>
-    <view class="tag err" wx:elif="{{item.remainSec === 0}}">已超时</view>
+    <view class="tag err" wx:elif="{{item.state === 'expired'}}">已超时</view>
     <view class="tag" wx:else>未开场</view>
 
-    <view class="btn-main act" wx:if="{{item.canCheckin}}" data-id="{{item.id}}" bindtap="checkinOne">
-      用此码签到
+    <view class="btn-ghost act" wx:if="{{item.canCheckin}}" data-id="{{item.id}}" bindtap="checkinOne">
+      用此码签到 · {{item.venue_name}}
     </view>
   </view>
 
